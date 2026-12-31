@@ -63,12 +63,10 @@ d2k_add_program(mtestView
 d2k_add_program(pmStandaloneView
   SOURCES ../d2k/pm/pmeval.cxx pmPanel.cxx
   DEPENDS pmCore viewer)
-if(D2K_WITH_RTC)
-  d2k_add_program(evaluatorView
-    SOURCES ../d2k/eval/evmain.cxx ../d2k/eval/evcomm.cxx
-    DEPENDS synViewerWhole d2k_all RTC::RTC)
-  target_include_directories(evaluatorView PRIVATE ../d2k/eval ../d2k/pm)
-  d2k_add_program(pmView
-    SOURCES ../d2k/pm/pmcomm.cxx pmPanel.cxx
-    DEPENDS pmCore viewer RTC::RTC)
-endif()
+d2k_add_program(evaluatorView
+  SOURCES ../d2k/eval/evmain.cxx ../d2k/eval/evcomm.cxx
+  DEPENDS synViewerWhole pmCore d2k_all)
+target_include_directories(evaluatorView PRIVATE ../d2k/eval)
+d2k_add_program(pmView
+  SOURCES ../d2k/pm/pmcomm.cxx pmPanel.cxx
+  DEPENDS pmCore viewer)

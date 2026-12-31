@@ -32,65 +32,28 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <evlocal.h>
-#include <evaluator.h>
-#pragma hdrstop
-
-#include <rtc.h>
-#include <unistd.h>
-#include <synDB.h>
+#define D2K_INTERNAL
+#include <globals.h>
+#include <dyno.h>
+#include <darwin2k.h>
 #include <evcomm.h>
+#include <synDB.h>
 
-extern int initializeEvalDB(void);
+#include <string.h>
+#include <unistd.h>
 
-char moduleName[100];
-int useDisplay = 0;
+int main() {
+  initializeDB();
+  initializeEvalDB();
 
-int main(int argc, char *argv[]) {
-  char hostName[100];
-  double start, end, elapsed;
-  double evalStart, evalEnd;
-  int numEvals = 0;
+  if (nice(19) == -1) logPrintf("Couldn't lower the priority.\n");
 
-  initializeDB(initializeEvalDB);
+  char hostName[60] = "unknown";
+  gethostname(hostName, sizeof(hostName) - 1);
+  hostName[strcspn(hostName, ".")] = 0;
+  const std::string name =
+      std::string("eval-") + hostName + "-" + std::to_string(getpid());
 
-  nice(40);
-  if (gethostname(hostName, 100) == 0) {
-    char *end = strchr(hostName, '.');
-    if (end) *end = 0;
-    sprintf(moduleName, "eval-%s-%d", hostName, getpid());
-  } else {
-    sprintf(moduleName, "eval-%u-%d", gethostid(), getpid());
-  }
-
-  evaluator *ev = initComm(moduleName);
-
-  if (!ev) {
-    logPrintf("Failed to initialize evaluator.  Exiting.\n");
-    exit(-1);
-  }
-  evalStart = getSecs();
-  while (!receiveKillMessage()) {
-    if (sendReadyMessage(ev)) {
-      ddStatusFlag = DD_OK;
-      start = getSecs();
-      ev->resetTimer();
-      ev->evaluateConfiguration();
-      end = getSecs();
-      numEvals++;
-      logPrintf("[%d] evaluation time: %.3fs\n", numEvals, end - start);
-      elapsed += end - start;
-      logPrintf("average time per eval: %.3fs\n", elapsed / numEvals);
-      logPrintf("duty cycle: %.1fs / %.1fs = %.3f%\n", elapsed, end - evalStart,
-                elapsed / (end - evalStart));
-
-      sendResultMessage(ev);
-    }
-  }
-
-  delete ev;
-  rtcIdle(0.1);
-  rtcCloseCommunications();
-
-  return 0;
+  evaluatorClient client(name);
+  return client.init(600) && client.run() ? 0 : 1;
 }

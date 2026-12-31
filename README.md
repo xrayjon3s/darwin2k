@@ -36,7 +36,6 @@ S. Gottschalk; see `src/rapid/RAPID.h` for license information.
 - The RAPID collision detection library is by S. Gottschalk (UNC).
 - Public-domain code for computing inertial properties of polyhedra is
   from Brian Mirtich (see `src/dyno/mechanism/volInt.cxx`)
-- RTC was written by Jorgen Pedersen.
 - Jeff Smith gave me the OpenGL lighting, keyboard, and mouse code
 - Public-domain arcball code for GL scene manipulation adapted from Ken
   Shoemake's Graphics Gems IV article, via Victor Ng-Thow-Hing and
@@ -93,9 +92,6 @@ two, but they need libxrandr-dev, libxinerama-dev, libxcursor-dev, and libxi-dev
 (Debian and Ubuntu).  It replaces the original display, which used XForms;
 parameter files for that ("glDisplayHook") work without changes.
 
--DD2K_WITH_RTC=ON builds the distributed programs, but needs RTC and has not
-been tested yet.
-
 To run from the build directory, tell the programs where the plugins are:
 
 ```sh
@@ -104,23 +100,33 @@ export D2K_MODULE_DIR=/path/to/darwin2k/build/default/plugins
 
 `scripts/clang-format.sh` formats the sources (Google style).
 
-## RTC
+## Optimization on several computers
 
-RTC (Real-Time Communications) is an IPC library.  You'll only need it if
-you're going to do automated synthesis on several computers, and not just
-simulation.
+pmStandalone does everything in one process.  To use more processors, start the
+population manager, pm, and any number of evaluators, on the same or on other
+computers:
 
-The RTC home page is:
-  <http://www.rec.ri.cmu.edu/projects/rtc/>
+```sh
+pm p/ssSimp/pm.hjson output &
+evaluator &
+evaluator &
+```
 
-However, for the time being please download the RTC libraries, binaries, and
-headers from:
-  <http://darwin2k.sourceforge.net/rtc>
+They talk over TCP; this replaces RTC, the IPC library that the original
+version needed.  Set these environment variables:
 
-In addition, if you're going to be running lots of distributed simulation
-processed during synthesis runs, your life will be MUCH easier if you have ssh
-and perl (5.003 or higher, I think) installed, as Darwin2K includes perl
-scripts for firing off multiple processes on other machines via ssh.
+- D2K_PM_LISTEN, for pm: the address to listen at.  By default, only programs on
+  the same computer can connect.  0.0.0.0 allows all, without a password or
+  encryption: use it only in a network that you trust.
+- D2K_PM_HOST, for the other programs: where pm runs, if on another computer.
+- D2K_PM_PORT, for all: the port, if not 7462.
+
+The evaluators read the parameter files themselves, so they have to run in a
+directory with the same files.  If one of them dies, its configurations go to
+another one.
+
+pmCmd sends commands to pm (e.g. 'pmCmd save' or 'pmCmd exit'), and handOfGod
+adds configurations from a file to the population.
 
 If you have questions about Darwin2K, please
 [open an issue](https://github.com/xrayjon3s/darwin2k/issues).

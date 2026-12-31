@@ -69,6 +69,8 @@ class cfgRecord {
   std::unique_ptr<configuration> cfg;
   /// the evaluator that has the configuration; empty if none
   std::string evalName;
+  /// how often an evaluator died while it had the configuration
+  int numCrashes = 0;
 
   cfgRecord(std::unique_ptr<configuration> c, int numMetrics)
       : fitness(numMetrics), cfg(std::move(c)) {

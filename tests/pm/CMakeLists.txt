@@ -14,6 +14,10 @@ d2k_add_unit_test(pm_test
   SOURCES pm_controls_test.cxx pm_gui_test.cxx pm_stubs.cxx
   DEPENDS pmCore)
 
+d2k_add_unit_test(message_link_test
+  SOURCES message_link_test.cxx
+  DEPENDS pmCore)
+
 # Runs the optimizer without a display for a few configurations; data/pm.hjson
 # has a much smaller population than the one in p/ssSimp.
 set(run_dir ${CMAKE_CURRENT_BINARY_DIR}/run)
@@ -33,3 +37,10 @@ add_test(NAME pm.countTopo
 set_tests_properties(pm.countTopo PROPERTIES
   ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"
   PASS_REGULAR_EXPRESSION "6 configurations, 3 topologies")
+
+add_test(NAME pm.distributed
+  COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/distributed.sh ${PROJECT_BINARY_DIR}/bin
+  WORKING_DIRECTORY ${run_dir})
+set_tests_properties(pm.distributed PROPERTIES
+  ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"
+  TIMEOUT 300)

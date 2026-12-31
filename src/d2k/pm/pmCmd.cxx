@@ -34,88 +34,16 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <ptrList.h>
-#include <pdb.h>
+#include <messageLink.h>
 #include <messages.h>
-#include <rtc.h>
 
-#define PM_COMMANDER "PM Commander"
-
-static char *serverName;
-static pmCmdMsg cmdMsg;
-
-int commEstablished = 0;
-
-int sendMsg(void) {
-  if (RTC_IS_OK(rtcSendMessage(PM_NAME, PM_CMD_MSG_ID, &cmdMsg))) {
-    logPrintf("sent command\n");
-    return 1;
-  }
-
-  logError("sendMsg");
-  logPrintf("  failed to send command message\n");
-  return 0;
-}
-
-int initComm(void) {
-  int i;
-  logPrintf("opening communications\n");
-
-  RTC_MESSAGE_TYPE msgs[] = {
-      {EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT, EVAL_READY_MSG_ID, RTC_QUEUE},
-      {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID, RTC_QUEUE},
-      {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT, EVAL_RESULT_MSG_ID,
-       RTC_QUEUE},
-      {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT, EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
-      {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT, EVAL_STARTUP_MSG_ID,
-       RTC_QUEUE},
-      {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT, METRIC_SPEC_MSG_ID,
-       RTC_NO_QUEUE},
-      {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT, EVAL_KILL_MSG_ID, RTC_NO_QUEUE},
-      {PM_CMD_MSG_NAME, PM_CMD_MSG_FMT, PM_CMD_MSG_ID, RTC_QUEUE}};
-
-  logPrintf("Opening communications.\n");
-
-  serverName = getenv("RTCHOST");
-  if (!serverName) serverName = "localhost";
-
-  logPrintf("RTCserver: %s\n", serverName);
-
-#if (RTC_MINOR_VERSION <= 5)
-  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_COMMANDER, 1, 0))) {
-    logPrintf("Waiting for RTC server...\n");
-    fflush(stdout);
-  }
-#else
-  while (RTC_IS_NOT_OK(
-      rtcOpenCommunications(serverName, PM_COMMANDER, 1, 0, 60))) {
-    logPrintf("Waiting for RTC server...\n");
-    fflush(stdout);
-  }
-#endif
-  rtcRegisterMessages(8, msgs);
-
-  logPrintf("Connecting to PM\n");
-  for (i = 0; i < 10 && RTC_IS_NOT_OK(rtcConnect(PM_NAME, 5.0)); i++) {
-    rtcIdle(0.1);
-    logPrintf("waiting...\n");
-  }
-
-  if (RTC_IS_NOT_OK(rtcConnectionAlive(PM_NAME))) {
-    logError("initComm");
-    logPrintf("Couldn't connect to PM.\n");
-    return 0;
-  }
-
-  commEstablished = 1;
-  return 1;
-}
+#include <unistd.h>
 
 void usage(void) {
   fprintf(stderr, "usage: pmCmd exit\n");
   fprintf(stderr, " or    pmCmd next\n");
   fprintf(stderr, " or    pmCmd save\n");
-  fprintf(stderr, " or    pmCmd set <variable-name> <value>");
+  fprintf(stderr, " or    pmCmd set <variable-name> <value>\n");
   fprintf(stderr, " or    pmCmd decimate feasible\n");
   fprintf(stderr, " or    pmCmd decimate optimal\n");
   fprintf(stderr, " or    pmCmd decimate <newSize>\n");
@@ -127,16 +55,8 @@ int main(int argc, char *argv[]) {
     usage();
   }
 
-  if (!initComm()) {
-    exit(-1);
-  }
-
   int goodCmd = 0;
-
-  cmdMsg.str[0] = 0;
-  cmdMsg.ival = 0;
-  cmdMsg.dval = 0;
-  cmdMsg.cmd = pmCmdMsg::EMPTY;
+  pmCmdMsg cmdMsg = {};
 
   if (!strcmp(argv[1], "exit") && argc == 2) {
     goodCmd = 1;
@@ -147,7 +67,7 @@ int main(int argc, char *argv[]) {
   } else if (!strcmp(argv[1], "set") && argc == 4) {
     cmdMsg.cmd = pmCmdMsg::SET_VAR;
     goodCmd = 1;
-    strncpy(cmdMsg.str, argv[2], 100);
+    strncpy(cmdMsg.str, argv[2], sizeof(cmdMsg.str) - 1);
     cmdMsg.dval = atof(argv[3]);
     cmdMsg.ival = atoi(argv[3]);
   } else if (!strcmp(argv[1], "save") && argc == 2) {
@@ -175,7 +95,14 @@ int main(int argc, char *argv[]) {
   }
 
   if (!goodCmd) usage();
-  sendMsg();
 
-  return 1;
+  messageLink link("pmCmd-" + std::to_string(getpid()));
+  if (!connectToPM(&link, 10)) return 1;
+  if (!link.sendStruct(PM_NAME, PM_CMD_MSG_ID, cmdMsg)) {
+    logError("main");
+    logPrintf("  failed to send command message\n");
+    return 1;
+  }
+  logPrintf("sent command\n");
+  return 0;
 }

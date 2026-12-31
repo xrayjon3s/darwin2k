@@ -31,119 +31,88 @@
 
 #define D2K_INTERNAL
 #include <pm.h>
+#include <cfgEvaluation.h>
+#include <messageLink.h>
 #include <synDB.h>
-#include <rtc.h>
 #include <parseCfg.h>
 #include <genOps.h>
-#include <ctype.h>
 
-static char *serverName;
-static cfgMsgData cfgMsg;
-static cfgMsgData cfgMsg2;
-static evaluatorReadyMsgData evalReadyMsg;
-static evaluationResult resultMsg;
+#include <map>
+#include <set>
 
-static std::multiset<std::string> evaluatorNames;
+static messageLink pmLink(PM_NAME);
+static char useMetric[MAX_METRICS];
+/// the evaluators that have been initialized
+static std::set<std::string> evaluatorNames;
 
 int cfgsSent = 0;
 int resultsRecvd = 0;
-static ulong startSecs;
-static int debug;
+static double startSecs;
 int numEvaluators = 0;
 
-int updateEvalHash(const char *evalName) {
-  const auto name = evaluatorNames.find(evalName);
-  if (name == evaluatorNames.end()) {
-    logWarning("updateEvalHash");
-    logPrintf("  unknown evaluator %s\n", evalName);
-    return 0;
-  }
-
-  numEvaluators--;
-  evaluatorNames.erase(name);
-  return 1;
-}
-
-void resetTimer(void) { startSecs = (ulong)getSecs(); }
-
-int checkTimeout(unsigned long timeout) {
-  ulong secs = (ulong)getSecs();
-  if (secs - startSecs > timeout) return 1;
-
-  return 0;
-}
+void resetTimer(void) { startSecs = getSecs(); }
 
 void setActiveMetrics(char *active, int nmetrics) {
-  for (int i = 0; i < nmetrics; i++) {
-    cfgMsg.useMetric[i] = active[i];
-  }
+  std::copy(active, active + nmetrics, useMetric);
 }
 
 void sendCfg(configuration *cfg, const char *moduleName) {
-  const std::string text = cfgToText(*cfg);
-  if (text.size() >= sizeof(cfgMsg.str)) {
-    logError("sendCfg");
-    logPrintf("  configuration %d is too long for a message\n", cfg->id);
-    return;
-  }
-  strcpy(cfgMsg.str, text.c_str());
-  cfgMsg.id = cfg->id;
-
-  rtcSendMessage(moduleName, CFG_MSG_ID, &cfgMsg);
-  cfgsSent++;
+  cfgMsgData msg;
+  msg.id = cfg->id;
+  std::copy(useMetric, useMetric + MAX_METRICS, msg.useMetric);
+  msg.text = cfgToText(*cfg);
+  // If this fails, checkConnections() puts the configuration back.
+  if (pmLink.send(moduleName, CFG_MSG_ID, packCfgMessage(msg))) cfgsSent++;
 }
 
 void handleNewConnections(pmObject *obj) {
-  while (RTC_IS_OK(
-      rtcRecvMessage(NULL, EVAL_STARTUP_MSG_ID, &evalReadyMsg, RTC_NO_WAIT))) {
-    evaluatorNames.insert(evalReadyMsg.moduleName);
-
-    numEvaluators++;
-    logPrintf("evaluator %s connected [total %d].\n", evalReadyMsg.moduleName,
+  std::string name;
+  while (pmLink.receive(EVAL_STARTUP_MSG_ID, NULL, 0, &name)) {
+    if (!pmLink.sendStruct(name, EVAL_INIT_MSG_ID, obj->evData) ||
+        !pmLink.sendStruct(name, METRIC_SPEC_MSG_ID, obj->metrics)) {
+      continue;
+    }
+    evaluatorNames.insert(name);
+    numEvaluators = isize(evaluatorNames);
+    logPrintf("evaluator %s connected [total %d].\n", name.c_str(),
               numEvaluators);
-    rtcSendMessage(evalReadyMsg.moduleName, EVAL_INIT_MSG_ID, &obj->evData);
-
-    rtcSendMessage(evalReadyMsg.moduleName, METRIC_SPEC_MSG_ID, &obj->metrics);
   }
 }
 
 void handleReadyMessages(pmObject *obj) {
-  while (RTC_IS_OK(
-      rtcRecvMessage(NULL, EVAL_READY_MSG_ID, &evalReadyMsg, RTC_NO_WAIT))) {
+  std::string name;
+  while (pmLink.receive(EVAL_READY_MSG_ID, NULL, 0, &name)) {
+    if (!pmLink.isConnected(name)) continue;
     if (obj->pass == 2) {
       // don't want to evaluate any more configurations
-      rtcSendMessage(evalReadyMsg.moduleName, EVAL_KILL_MSG_ID, NULL);
+      pmLink.send(name, EVAL_KILL_MSG_ID);
     } else if (obj->evalQueueEmpty() || !obj->freeQueueEmpty()) {
-      obj->addToFreeQueue(evalReadyMsg.moduleName);
+      obj->addToFreeQueue(name);
     } else {
       // send 2 cfgs to increase efficiency
       for (int i = 0; i < 2; i++) {
         if (obj->evalQueueEmpty()) obj->generateOffspring();
-
         if (auto rec = obj->removeEvalHead()) {
-          obj->sendToEvaluator(std::move(rec), evalReadyMsg.moduleName);
+          obj->sendToEvaluator(std::move(rec), name);
         }
       }
     }
   }
 }
 
-int handleCfgMessages(pmObject *obj) {
-  if (RTC_IS_OK(rtcRecvMessage(NULL, CFG_MSG_ID, &cfgMsg2, 0.0))) {
-    logPrintf("[1] Received configuration %d from the hand of god\n",
-              cfgMsg2.id);
-
-    if (debug) {
-      logPrintf("configuration string:\n");
-      logPrintf("%s\n", cfgMsg2.str);
+static void handleCfgMessages(pmObject *obj) {
+  std::string data;
+  while (pmLink.receive(CFG_MSG_ID, &data)) {
+    cfgMsgData msg;
+    std::unique_ptr<configuration> cfg;
+    if (unpackCfgMessage(data, &msg)) {
+      logPrintf("Received configuration %d from the hand of god\n", msg.id);
+      cfg = cfgFromText(msg.text, obj->compDB.get());
     }
-
-    std::unique_ptr<configuration> cfg =
-        cfgFromText(cfgMsg2.str, obj->compDB.get());
     if (!cfg || cfg->numTaskParams() != obj->params.numTaskParams) {
       printStatusMessage("ERROR in handleCfgMessages");
       printStatusMessage("  couldn't read the configuration.\n");
-      return 0;
+      continue;
     }
     cfg->id = getNextCfgId();
     printStatusMessage("Assigned id %d to new configuration\n", cfg->id);
@@ -151,91 +120,75 @@ int handleCfgMessages(pmObject *obj) {
     obj->addToEvalQueueHead(
         std::make_unique<cfgRecord>(std::move(cfg), obj->params.numMetrics));
   }
-
-  return 1;
 }
 
 int handleResultMessages(pmObject *obj) {
   int received = 0;
-
-  while (RTC_IS_OK(
-      rtcRecvMessage(NULL, EVAL_RESULT_MSG_ID, &resultMsg, RTC_NO_WAIT))) {
+  evaluationResult result;
+  while (pmLink.receiveStruct(EVAL_RESULT_MSG_ID, &result)) {
     resetTimer();
-    std::unique_ptr<cfgRecord> rec = obj->removeFromPendingQueue(resultMsg.id);
     resultsRecvd++;
     received = 1;
-
-    if (!rec) {
-      logPrintf("Couldn't find cfg in pendingQ: %d\n", resultMsg.id);
-      return 0;
-    }
-
-    rec->evalName.clear();
-
-    for (int i = 0; i < rec->nm; i++) {
-      rec->fitness[i].raw = resultMsg.raw[i];
-      rec->fitness[i].std = resultMsg.std[i];
-
-      if (resultMsg.adj[i] > 1e-100) {
-        rec->fitness[i].adj = resultMsg.adj[i];
-      } else {
-        rec->fitness[i].adj = 1e-100;
-      }
-    }
-
-    if (rec->cfg->id < obj->pdb->advancementID) {
-      // need to re-evaluate this cfg and clear any subgraph-preserving
-      // flags
-      rec->cfg->id = getNextCfgId();
-      resetAttachmentFlags(rec->cfg.get(), SUBP);
-      obj->addToEvalQueue(std::move(rec));
-    } else {
-      obj->addToPopulation(std::move(rec));
-    }
+    obj->addResult(result);
   }
   return received;
 }
 
-void writeBombCfg(cfgRecord *rec) {
+static void writeBombCfg(cfgRecord *rec) {
   const std::string name = "bomb" + std::to_string(rec->cfg->id) + ".cfg.hjson";
   writeCfg(rec->cfg.get(), name.c_str());
 }
 
-void checkConnections(pmObject *obj) {
-  // move the configurations whose evaluator died back to the evaluation queue
-  for (auto it = obj->pendingQ.begin(); it != obj->pendingQ.end();) {
-    cfgRecord *rec = it->get();
-    if (!rec->evalName.empty() &&
-        !RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName.c_str()))) {
+/// Takes back the configurations of the evaluators that died.
+static void checkConnections(pmObject *obj) {
+  for (auto it = evaluatorNames.begin(); it != evaluatorNames.end();) {
+    const std::string name = *it;
+    if (pmLink.isConnected(name)) {
       ++it;
       continue;
     }
+    logPrintf("Connection died: %s\n", name.c_str());
+    it = evaluatorNames.erase(it);
+  }
+  numEvaluators = isize(evaluatorNames);
 
-    if (rec->evalName.empty()) {
-      logWarning("checkConnections");
-      logPrintf("  rec->evalName is empty!\n");
-      logPrintf("  id = %d\n", rec->cfg->id);
-    } else if (updateEvalHash(rec->evalName.c_str())) {
-      logPrintf("Connection died: %s\n", rec->evalName.c_str());
-      writeBombCfg(rec);
+  std::set<std::string> dead;
+  std::vector<std::unique_ptr<cfgRecord>> lost;
+  for (auto it = obj->pendingQ.begin(); it != obj->pendingQ.end();) {
+    const std::string name = (*it)->evalName;
+    if (evaluatorNames.count(name)) {
+      ++it;
+      continue;
     }
-
-    obj->addToEvalQueue(std::move(*it));
+    // The evaluator was simulating the first one that it got.
+    if (dead.insert(name).second) {
+      (*it)->numCrashes++;
+      writeBombCfg(it->get());
+    }
+    lost.push_back(std::move(*it));
     it = obj->pendingQ.erase(it);
   }
 
+  for (auto &rec : lost) {
+    rec->evalName.clear();
+    if (rec->numCrashes < 2) {
+      obj->addToEvalQueue(std::move(rec));
+      continue;
+    }
+    // Don't let it stop all evaluators.
+    logWarning("checkConnections");
+    logPrintf("  giving up on configuration %d\n", rec->cfg->id);
+    evaluationResult result;
+    setWorstResult(rec->cfg->id, obj->params.numMetrics, &result);
+    obj->addToPendingQueue(std::move(rec));
+    obj->addResult(result);
+  }
   obj->checkQueues();
 }
 
-int handleCmdMessages(pmObject *obj) {
-  pmCmdMsg cmdMsg;
-  int retval = 1;
-
-  while (RTC_IS_OK(rtcRecvMessage(NULL, PM_CMD_MSG_ID, &cmdMsg, RTC_NO_WAIT))) {
-    retval &= processCmd(obj, &cmdMsg);
-  }
-
-  return retval;
+static void handleCmdMessages(pmObject *obj) {
+  pmCmdMsg msg;
+  while (pmLink.receiveStruct(PM_CMD_MSG_ID, &msg)) processCmd(obj, &msg);
 }
 
 int handleMessages(pmObject *obj) {
@@ -245,65 +198,21 @@ int handleMessages(pmObject *obj) {
   handleCfgMessages(obj);
   handleCmdMessages(obj);
   checkConnections(obj);
-  if (debug) return 0;
-
-  return checkTimeout(obj->params.commTimeout);
+  return getSecs() - startSecs > obj->params.commTimeout;
 }
 
 void sendKillMessage(void) {
-  char cmd[200];
-
-  rtcPublish(EVAL_KILL_MSG_ID, NULL);
-
-  sprintf(cmd, "rtckill %s", serverName);
-  system(cmd);
-  if (bombFP) fclose(bombFP);
+  pmLink.sendToAll(EVAL_KILL_MSG_ID);
+  pmLink.close();
 }
 
 void initComm(void) {
-  printStatusMessage("Opening communications.");
-
-  RTC_MESSAGE_TYPE msgs[] = {
-      {EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT, EVAL_READY_MSG_ID, RTC_QUEUE},
-      {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID, RTC_QUEUE},
-      {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT, EVAL_RESULT_MSG_ID,
-       RTC_QUEUE},
-      {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT, EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
-      {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT, EVAL_STARTUP_MSG_ID,
-       RTC_QUEUE},
-      {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT, METRIC_SPEC_MSG_ID,
-       RTC_NO_QUEUE},
-      {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT, EVAL_KILL_MSG_ID, RTC_NO_QUEUE},
-      {PM_CMD_MSG_NAME, PM_CMD_MSG_FMT, PM_CMD_MSG_ID, RTC_QUEUE}};
-
-  logPrintf("Opening communications.\n");
-
-  serverName = getenv("RTCHOST");
-  if (!serverName) serverName = "localhost";
-
-  logPrintf("RTCserver: %s\n", serverName);
-
-#if (RTC_MINOR_VERSION <= 5)
-  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_NAME, 1, 0))) {
-    logPrintf("Waiting for RTC server...\n");
-    fflush(stdout);
-  }
-#else
-  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_NAME, 1, 0, 60))) {
-    logPrintf("Waiting for RTC server...\n");
-    fflush(stdout);
-  }
-#endif
-  rtcRegisterMessages(8, msgs);
+  if (!listenAsPM(&pmLink)) exit(-1);
+  printStatusMessage("Waiting for evaluators at port %d.", pmLink.port());
   resetTimer();
-
-  debug = getenv("PM_DEBUG") ? 1 : 0;
 }
 
-void pmMessageIdle(double val) {
-  if (val == 0.0) rtcIdle(RTC_NO_WAIT);
-  rtcIdle(val);
-}
+void pmMessageIdle(double val) { pmLink.idle(val); }
 
 int main(int argc, char *argv[]) {
   char *outputDir = NULL;
