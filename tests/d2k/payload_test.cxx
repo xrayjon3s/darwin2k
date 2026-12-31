@@ -2,6 +2,8 @@
 
 #include <payload.h>
 
+#include <tuple>
+
 namespace {
 
 class PayloadTest : public D2kTest {
@@ -63,9 +65,20 @@ class AccelerationInfluence : public dynoInfluence {
 DEFINE_CLASS_ID(AccelerationInfluence);
 
 // Checks the equations of motion of a robot that holds a payload in its first
-// or second hand, for a base that can move.
-class HeldPayloadTest : public D2kTest,
-                        public ::testing::WithParamInterface<int> {};
+// or second hand, for a base that can move, with both dynamics algorithms.
+class HeldPayloadTest
+    : public D2kTest,
+      public ::testing::WithParamInterface<std::tuple<int, bool>> {
+ protected:
+  void SetUp() override {
+    D2kTest::SetUp();
+    useFeatherstone = useFeatherstoneConstraints = std::get<1>(GetParam());
+  }
+  void TearDown() override {
+    useFeatherstone = useFeatherstoneConstraints = 0;
+    D2kTest::TearDown();
+  }
+};
 
 TEST_P(HeldPayloadTest, EquationsOfMotionIncludeIt) {
   auto cfg = ReadConfiguration(D2K_TWO_HANDED);
@@ -92,12 +105,13 @@ TEST_P(HeldPayloadTest, EquationsOfMotionIncludeIt) {
   }
   cfg->updateMechFromState();
   cfg->updatePose();
-  endPointRec *pt = cfg->getEndPoint(GetParam());
+  const int hand = std::get<0>(GetParam());
+  endPointRec *pt = cfg->getEndPoint(hand);
   ASSERT_TRUE(pl->alignConnectorToPose(pt->xworld, pt->qworld, 0));
   // it moves along with the hand
   cfg->computeJacobian();
   const vector tip_vel = (*cfg->J) * cfg->vel;
-  const int row = 6 * GetParam();
+  const int row = 6 * hand;
   const triple v(tip_vel(row), tip_vel(row + 1), tip_vel(row + 2));
   pl->l->omega = triple(tip_vel(row + 3), tip_vel(row + 4), tip_vel(row + 5));
   pl->l->v = v + (pl->l->omega ^ (pl->l->x - pt->xworld));
@@ -134,6 +148,8 @@ TEST_P(HeldPayloadTest, EquationsOfMotionIncludeIt) {
   cfg.reset();
 }
 
-INSTANTIATE_TEST_SUITE_P(Hands, HeldPayloadTest, ::testing::Values(0, 1));
+INSTANTIATE_TEST_SUITE_P(Hands, HeldPayloadTest,
+                         ::testing::Combine(::testing::Values(0, 1),
+                                            ::testing::Bool()));
 
 }  // namespace

@@ -9,9 +9,6 @@ Priority:
 - the constraint solver rejects some steps ("no impulses needed", "unable to
   compute or apply impulse") if a joint rests on its limit and other constraints
   hold it, too: tests/golden/mtest/planar-pin-*
-- with tryFeatherstone, mechanism::getDynamicEquations() returns an old M and V,
-  since evaluateEquations() doesn't compute them; sriController and
-  ffController need them
 - the demos walker and sky only work with addJointLimitConstraints: 0; some
   joints go far past their limits
 - the robot of the sky demo only does the first of the three tubes: optimize one

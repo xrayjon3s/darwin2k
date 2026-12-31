@@ -829,14 +829,10 @@ int setToolPath(configuration *cfg, endPointRec *pt, genericPath *p) {
         // align payload to tool
         t = pt->xworld;
         q = pt->qworld;
-        PRINT_TRIPLE(t);
-        PRINT_QUATERNION(q);
       } else {
         // align payload to starting point of path
         p->getStartPoint(t, q);
       }
-      PRINT_TRIPLE(t);
-      PRINT_QUATERNION(q);
       if (!p->pl->alignConnectorToPose(t, q, p->payloadConnectorID)) {
         logError("configuration::setToolPath");
         logPrintf("  payload::alignConnectorToPose() failed in ");

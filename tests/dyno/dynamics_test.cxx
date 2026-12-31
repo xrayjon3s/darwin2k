@@ -218,4 +218,90 @@ TEST_P(DynamicsTest, PlanarBaseStaysInPlane) {
   ExpectSameRotation(m->root->Q, AxisAngle(triple(0, 0, 1), 1), 1e-6);
 }
 
+// Featherstone's algorithm doesn't need the equations of motion, but others do.
+class EquationsTest
+    : public DynoTest,
+      public ::testing::WithParamInterface<mechanism::baseMotionType> {
+ protected:
+  mechanism *AddMovingArm() {
+    mechanism *m = AddAssembly(MakeArm(4), GetParam());
+    AddGravity();
+    for (int i = 0; i < m->numJoints(); i++) {
+      m->getJoint(i)->pos(0) = 0.3 + 0.2 * i;
+      m->getJoint(i)->vel(0) = 0.8 - 0.5 * i;
+    }
+    m->setPoseFromJoints(m->root->Q, m->root->x);
+    return m;
+  }
+};
+
+INSTANTIATE_TEST_SUITE_P(, EquationsTest,
+                         ::testing::Values(mechanism::FIXED_BASE,
+                                           mechanism::PLANAR_BASE,
+                                           mechanism::FREE_BASE));
+
+TEST_P(EquationsTest, DoNotDependOnAlgorithm) {
+  matrix m[2];
+  vector v[2];
+  for (int featherstone = 0; featherstone < 2; featherstone++) {
+    ScopedAlgorithm algorithm(featherstone, featherstone);
+    ds = std::make_unique<dynamicSystem>();
+    mechanism *arm = AddMovingArm();
+    // they have to belong to the current state, not to the first one
+    for (int i = 0; i < 3; i++) {
+      ASSERT_NO_FATAL_FAILURE(Simulate(0.01, 0.001));
+      ASSERT_TRUE(arm->getDynamicEquations(&m[featherstone], &v[featherstone]));
+    }
+  }
+  ASSERT_GT(m[0].norm(), 0.1);
+  ASSERT_GT(v[0].norm(), 0.1);
+  EXPECT_NEAR((m[0] - m[1]).norm() / m[0].norm(), 0, 1e-6);
+  EXPECT_NEAR((v[0] - v[1]).norm() / v[0].norm(), 0, 1e-6);
+}
+
+TEST_P(EquationsTest, QueryDoesNotChangeMotion) {
+  ScopedAlgorithm algorithm(true, true);
+  vector state[2];
+  for (int query = 0; query < 2; query++) {
+    ds = std::make_unique<dynamicSystem>();
+    mechanism *arm = AddMovingArm();
+    for (int i = 0; i < 20; i++) {
+      ASSERT_NO_FATAL_FAILURE(Simulate(0.01));
+      if (query) ASSERT_TRUE(arm->getDynamicEquations(NULL, NULL));
+    }
+    arm->getState(state[query]);
+  }
+  EXPECT_EQ((state[0] - state[1]).norm(), 0);
+}
+
+// Applies constant forces to all degrees of freedom, also those of the base.
+class ConstantForces : public dynoInfluence {
+ public:
+  MAKE_COVER_FUNCTIONS(ConstantForces);
+  DECLARE_PARENT_CLASS(dynoInfluence);
+
+  int apply() override {
+    for (int i = 0; i < mech->numDOFs; i++) mech->T(i) += 0.4 - 0.15 * i;
+    return 1;
+  }
+
+  mechanism *mech = nullptr;
+};
+DEFINE_CLASS_ID(ConstantForces);
+
+TEST_P(EquationsTest, ForcesOnTheBaseDoNotDependOnAlgorithm) {
+  vector state[2];
+  for (int featherstone = 0; featherstone < 2; featherstone++) {
+    ScopedAlgorithm algorithm(featherstone, featherstone);
+    ds = std::make_unique<dynamicSystem>();
+    mechanism *arm = AddMovingArm();
+    auto forces = std::make_unique<ConstantForces>();
+    forces->mech = arm;
+    ASSERT_TRUE(ds->addObject(std::move(forces)));
+    ASSERT_NO_FATAL_FAILURE(Simulate(0.05, 0.001));
+    arm->getState(state[featherstone]);
+  }
+  EXPECT_NEAR((state[0] - state[1]).norm(), 0, 1e-6);
+}
+
 }  // namespace
