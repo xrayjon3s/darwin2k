@@ -39,6 +39,8 @@
 #include <configuration.h>
 #include <cfgInline.h>
 
+#include <algorithm>
+
 DEFINE_CLASS_ID(baseModule);
 
 baseModule::baseModule(void) {
@@ -99,7 +101,9 @@ int baseModule::computeCommands(void) {
 }
 
 void baseModule::getCommand(int i, double *cmd) {
-  bcopy(cmdList[i].data(), cmd, numDOF() * sizeof(double));
+  // a command may have fewer elements than the base has DOFs
+  std::fill(cmd, cmd + numDOF(), 0.0);
+  std::copy(cmdList[i].begin(), cmdList[i].end(), cmd);
 }
 
 // returns current number of degrees of freedom.  This varies depending on

@@ -18,18 +18,6 @@
 // Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
-// CVS ID:
-//   $Id: motionPlanner.cxx,v 1.8 2002/01/25 23:27:11 xrayjones Exp $
-//
-// Change history:
-//   $Log: motionPlanner.cxx,v $
-//   Revision 1.8  2002/01/25 23:27:11  xrayjones
-//   Massive changes - multi-cfg
-//
-//   Revision 1.7  2001/12/13 18:26:36  xrayjones
-//   Adding CVS info to comment blocks
-//
-//
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
@@ -38,961 +26,535 @@
 #include <dyno.h>
 #include <configuration.h>
 #include <motionPlanner.h>
-#include <obstacles.h>
 #include <paramParser.h>
-#include "splayTree.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <deque>
+#include <memory>
+#include <queue>
 
 DEFINE_CLASS_ID(motionPlanner);
 
-inline int motionPlanner::stateToCoord(double *state, int *coord) {
-  for (int i = 0; i < dim; i++) {
-    coord[i] = (int)((state[i] - min[i]) * scale[i]);
-    if (coord[i] < 0 || coord[i] >= mapSize[i]) {
-      if ((i < 2) || (dim == 6 && i == 2)) return 0;
-      coord[i] &= mapSize[i] - 1;
+namespace {
+
+/// labels of the maps
+enum { FREE = 0, SKELETON = -1 };
+
+/// a state that the search has reached
+struct searchNode {
+  double state[3];
+  double dist;
+  int numManeuvers;
+  int cmd;
+  int cell;
+  /// was the previous node in the same cell?
+  bool sameCell;
+  const searchNode *prev;
+};
+
+struct queueEntry {
+  double cost;
+  /// the first one of the nodes with the same cost goes first
+  int order;
+  const searchNode *node;
+
+  bool operator<(const queueEntry &other) const {
+    return cost > other.cost || (cost == other.cost && order > other.order);
+  }
+};
+
+double cross(const triple &o, const triple &a, const triple &b) {
+  return (a(0) - o(0)) * (b(1) - o(1)) - (a(1) - o(1)) * (b(0) - o(0));
+}
+
+/// is the point inside the polygon, regardless of the orientation of that?
+bool isInside(const triple &p, const std::vector<triple> &poly) {
+  bool inside = false;
+  for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
+    const triple &a = poly[i], &b = poly[j];
+    if ((a(1) > p(1)) != (b(1) > p(1)) &&
+        p(0) < (b(0) - a(0)) * (p(1) - a(1)) / (b(1) - a(1)) + a(0)) {
+      inside = !inside;
     }
   }
-  return 1;
+  return inside;
 }
 
-inline plannerCell *motionPlanner::getCell(int *coord) {
-  int addr = coord[0];
-  for (int i = 1; i < dim; i++) {
-    addr <<= mapBits[i];
-    addr += coord[i];
+bool edgesIntersect(const triple &a, const triple &b, const triple &c,
+                    const triple &d) {
+  return cross(a, b, c) * cross(a, b, d) < 0 &&
+         cross(c, d, a) * cross(c, d, b) < 0;
+}
+
+bool polygonsIntersect(const std::vector<triple> &p,
+                       const std::vector<triple> &q) {
+  if (p.empty() || q.empty()) return false;
+  if (isInside(p[0], q) || isInside(q[0], p)) return true;
+  for (size_t i = 0; i < p.size(); i++) {
+    for (size_t j = 0; j < q.size(); j++) {
+      if (edgesIntersect(p[i], p[(i + 1) % p.size()], q[j],
+                         q[(j + 1) % q.size()])) {
+        return true;
+      }
+    }
   }
-  return &cellArr[addr];
+  return false;
 }
 
-inline int motionPlanner::stateToWsCoord(double *state, int *coord) {
-  int temp = base->isPlanar() ? 2 : 3;
-  for (int i = 0; i < temp; i++) {
-    coord[i] = (int)((state[i] - min[i]) * scale[i]);
-    if (coord[i] < 0 || coord[i] >= mapSize[i]) return 0;
-  }
-  return 1;
+/// the smallest power of 2 that isn't less than n, up to a maximum
+int roundUp(double n, int max) {
+  int i = 1;
+  while (i < max && i < n) i <<= 1;
+  return i;
 }
 
-inline int *motionPlanner::getWsCell(int *coord, int whichPt) {
-  int temp = base->isPlanar() ? 2 : 3;
-  int addr = coord[0];
-  for (int i = 1; i < temp; i++) {
-    addr <<= mapBits[i];
-    addr += coord[i];
-  }
-  return &wspArr[whichPt][addr];
-}
+}  // namespace
 
-inline int *motionPlanner::getWsCell(int x, int y, int whichPt) {
-  if (x >= 0 && x < mapSize[0] && y >= 0 && y < mapSize[1]) {
-    return &wspArr[whichPt][(x << mapBits[1]) + y];
-  }
-
-  return NULL;
-}
-
-motionPlanner::motionPlanner(void) {
+motionPlanner::motionPlanner(void)
+    : center(10.0, 10.0, 10.0),
+      size(12.0),
+      res(0.25),
+      angleRes(12.0 * M_PI / 180.0),
+      pwt(1),
+      nmwt(1),
+      base(NULL),
+      numCells(0),
+      numAngles(0),
+      cellSize(0),
+      angleSize(0) {
   cfg = NULL;
-
-  center = triple(10.0, 10.0, 10.0);
-  size = 12.0;
-  res = 0.25;
-  angleRes = 12.0 * M_PI / 180.0;
-
-  nmwt = pwt = 1;
-  cmds = NULL;
-  obstacles = new ptrList();
-}
-
-motionPlanner::~motionPlanner(void) {
-  for (int i = 0; i < obstacles->n; i++) {
-    delete (planarObstacle *)(obstacles->list[i]);
-  }
-  delete obstacles;
 }
 
 int motionPlanner::cleanup(void) {
-  freeMaps();
-
-  return 1;
+  potential.clear();
+  return d2kComponent::cleanup();
 }
 
-int motionPlanner::init(ptrList *cfgs) {
-  d2kComponent::init(cfgs);
+int motionPlanner::init(std::vector<configuration *> *Cfgs) {
+  if (!d2kComponent::init(Cfgs)) return 0;
 
-  base = cfg->getBase();
+  base = cfg ? cfg->getBase() : NULL;
   if (!base) {
-    fprintf(stderr, "No base module.\n");
-    exit(-1);
+    logError("motionPlanner::init");
+    logPrintf("  no base module.\n");
+    return 0;
+  }
+  if (size <= 0 || res <= 0 || angleRes <= 0) {
+    logError("motionPlanner::init");
+    logPrintf("  the size and the resolution of the map must be positive.\n");
+    return 0;
   }
   allocateMaps();
 
+  base->setCommandDistance(cellSize, angleSize);
+  if (base->numCommands() == 0) {
+    logError("motionPlanner::init");
+    logPrintf("  the base (class %s) has no commands.\n", base->className());
+    return 0;
+  }
   return 1;
 }
 
 int motionPlanner::readParams(paramParser *p) {
-  int i, j;
-  const char *obstacleFilename;
-  double centerX, centerY, centerZ;
+  int retval = d2kComponent::readParams(p);
+  std::string obstacleFilename;
 
-  p->GET_DOUBLE(centerX);
-  p->GET_DOUBLE(centerY);
-  p->GET_DOUBLE(centerZ);
-  center = triple(centerX, centerY, centerZ);
-
-  p->GET_DOUBLE(size);
-  p->getDouble("resolution", res);
-  p->getDouble("angularResolution", angleRes);
-
-  if (!p->GET_STRING(obstacleFilename)) {
-    printf("Couldn't read planner obstacle filename from file %s\n",
-           obstacleFilename);
-    return 0;
+  retval &= p->GET_QUANTITY(center, "m");
+  retval &= p->GET_QUANTITY(size, "m");
+  retval &= p->getQuantity("resolution", "m", res);
+  retval &= p->getQuantity("angularResolution", "rad", angleRes);
+  if (p->QGET_STRING(obstacleFilename)) {
+    retval &= readObstacles(obstacleFilename.c_str());
   }
+  return retval;
+}
 
-  printf("using obstacle file %s\n", obstacleFilename);
-  FILE *fp = fopen(obstacleFilename, "r");
-  int numObs = 0;
+int motionPlanner::readObstacles(const char *filename) {
+  const std::unique_ptr<FILE, int (*)(FILE *)> fp(fopen(filename, "r"), fclose);
+  int num = 0;
 
-  if (fp) {
-    if (fscanf(fp, "%d", &numObs) != 1) {
-      printf("Couldn't read number of obstacles from file %s\n",
-             obstacleFilename);
-      return 0;
+  obstacles.clear();
+  bool ok = fp && fscanf(fp.get(), "%d", &num) == 1 && num >= 0;
+  for (int i = 0; ok && i < num; i++) {
+    planarObstacle obs;
+    int np = 0;
+    ok = fscanf(fp.get(), "%d %lf", &np, &obs.height) == 2 && np >= 3;
+    for (int j = 0; ok && j < np; j++) {
+      double x, y, z;
+      ok = fscanf(fp.get(), "%lf %lf %lf", &x, &y, &z) == 3;
+      obs.pts.push_back(triple(x, y, z));
     }
-
-    for (i = 0; i < numObs; i++) {
-      planarObstacle *obs = new planarObstacle;
-      obstacles->addPtr(obs);
-
-      fscanf(fp, "%d %lf\n", &obs->np, &obs->h);
-
-      for (j = 0; j < obs->np; j++) {
-        if (fscanf(fp, "%lf %lf %lf", &obs->pts[j](0), &obs->pts[j](1),
-                   &obs->pts[j](2)) != 3) {
-          printf("Couldn't read obstacle %d from file %s\n", i,
-                 obstacleFilename);
-          return 0;
-        }
-      }
-    }
-  } else {
-    printf("Couldn't open obstacle file %s\n", obstacleFilename);
-    return 0;
+    obstacles.push_back(obs);
   }
-
-  return 1;
+  if (!ok) {
+    logError("motionPlanner::readObstacles");
+    logPrintf("  couldn't read the obstacles from file %s\n", filename);
+    obstacles.clear();
+  }
+  return ok;
 }
 
 void motionPlanner::allocateMaps(void) {
-  int cartesianSize, angularSize, i;
-  double desiredSize;
-
-  //
-  // allocate map size array
-  //
-  if (((baseModule *)(cfg->base))->isPlanar())
-    dim = 3;
-  else
-    dim = 6;
-  mapSize = new int[dim];
-  mapBits = new int[dim];
-  scale = new double[dim];
-  min = new double[dim];
-
-  //
-  // compute desired and actual translational map size - max = 512
-  //
-  desiredSize = size / res;
-
-  // grow cartesianSize by powers of 2 til it's bigger than desiredSize
-  for (i = 0, cartesianSize = 1; i < 9 && cartesianSize < desiredSize;
-       i++, cartesianSize <<= 1)
-    ;
-
-  printf("Desired size: %d  actual: %d\n", (int)(desiredSize), cartesianSize);
-  if (dim == 3) {
-    mapBits[0] = mapBits[1] = i;
-    mapSize[0] = mapSize[1] = cartesianSize;
-    scale[0] = scale[1] = cartesianSize / size;
-    for (i = 0; i < 2; i++) {
-      min[i] = center(i) - size / 2.0;
-    }
-  } else {
-    mapBits[0] = mapBits[1] = mapBits[2] = i;
-    mapSize[0] = mapSize[1] = mapSize[2] = cartesianSize;
-    scale[0] = scale[1] = scale[2] = cartesianSize / size;
-    for (i = 0; i < 3; i++) {
-      min[i] = center(i) - size / 2.0;
-    }
-  }
-  res = size / cartesianSize;
-
-  //
-  // compute desired and actual rotational map size - max = 256
-  //
-  desiredSize = 2.0 * M_PI / angleRes;
-
-  // grow angularSize by powers of 2 til it's bigger than desiredSize
-  for (i = 0, angularSize = 1; i < 8 && angularSize < desiredSize;
-       i++, angularSize <<= 1)
-    ;
-
-  if (dim == 3) {
-    mapBits[2] = i;
-    mapSize[2] = angularSize;
-    scale[2] = angularSize / (2.0 * M_PI);
-    min[2] = 0;
-  } else {
-    mapBits[3] = mapBits[4] = mapBits[5] = i;
-    mapSize[3] = mapSize[4] = mapSize[5] = angularSize;
-    scale[3] = scale[4] = scale[5] = angularSize / (2.0 * M_PI);
-    min[3] = min[4] = min[5] = 0;
-  }
-  angleRes = 2.0 * M_PI / angularSize;
-
-  printf("Desired angle size: %d  actual: %d\n", (int)(desiredSize),
-         angularSize);
-
-  int memSize = 1;
-  for (i = 0; i < dim; i++) {
-    memSize *= mapSize[i];
-  }
-
-  for (i = 0; i < dim; i++) {
-    printf("[%d] bits = %d  size = %d  scale = %.3f  min = %.3f\n", i,
-           mapBits[i], mapSize[i], scale[i], min[i]);
-  }
-  printf("Memory size: %d\n", memSize);
-
-  cellArr = new plannerCell[memSize];
-  bzero(cellArr, memSize * sizeof(plannerCell));
-
-  cmds = new ptrList;
-
-  goalControlPts = new triple[isize(base->controlPts)];
-
-  numWsp = isize(base->controlPts) < 2 ? 3 : isize(base->controlPts) + 1;
-  wspArr = new int *[isize(base->controlPts) + 1];
-
-  for (i = 0; i < numWsp; i++) {
-    if (base->isPlanar()) {
-      wspArr[i] = new int[mapSize[0] * mapSize[1]];
-    } else {
-      wspArr[i] = new int[mapSize[0] * mapSize[1] * mapSize[2]];
-    }
-  }
+  numCells = roundUp(size / res, MAX_CELLS);
+  cellSize = size / numCells;
+  numAngles = roundUp(2 * M_PI / angleRes, MAX_ANGLES);
+  angleSize = 2 * M_PI / numAngles;
 }
 
-void motionPlanner::freeMaps(void) {
-  delete[] cellArr;
-  delete[] mapBits;
-  delete[] mapSize;
-  delete[] scale;
-  delete[] min;
-
-  for (int i = 0; i < numWsp; i++) {
-    delete[] wspArr[i];
-  }
-  delete[] wspArr;
-
-  delete goalControlPts;
-  delete cmds;
+int motionPlanner::findCell(double x, double y, cell2 &c) const {
+  c.x = (int)floor((x - (center(0) - size / 2)) / cellSize);
+  c.y = (int)floor((y - (center(1) - size / 2)) / cellSize);
+  return isInMap(c.x, c.y);
 }
 
-int isInside(triple &p, int nv, triple *pts) {
-  int i;
-  double t1, t2, sum;
+int motionPlanner::findStateCell(const double *state) const {
+  cell2 c;
+  if (!findCell(state[0], state[1], c)) return -1;
+  // numAngles is a power of 2
+  const int angle = (int)floor(state[2] / angleSize) & (numAngles - 1);
+  return index(c.x, c.y) * numAngles + angle;
+}
 
-  t1 = atan2(pts[0](1) - p(1), pts[0](0) - p(0)) * 180.0 / M_PI;
-  sum = 0;
-  for (i = 1; i <= nv; i++) {
-    if (i < nv) {
-      t2 = atan2(pts[i](1) - p(1), pts[i](0) - p(0)) * 180.0 / M_PI;
-    } else {
-      t2 = atan2(pts[0](1) - p(1), pts[0](0) - p(0)) * 180.0 / M_PI;
-    }
-    if (t1 - t2 > 180.0) {
-      sum += t1 - t2 - 360.0;
-    } else if (t1 - t2 < -180.0) {
-      sum += t1 - t2 + 360.0;
-    } else {
-      sum += t1 - t2;
-    }
-    t1 = t2;
-  }
-  if (abs(sum) < 0.05) {
-    return 0;
-  }
+//////////////////////////////////////////////////////////////////////
+// the base
+//////////////////////////////////////////////////////////////////////
 
-  return 1;
+void motionPlanner::setState(const double *state) {
+  link *root = cfg->mech->root;
+  root->x(0) = state[0];
+  root->x(1) = state[1];
+  root->Q = quaternion(cos(state[2] / 2), sin(state[2] / 2) * triple(0, 0, 1));
+  root->r = matrix3(root->Q);
+}
+
+void motionPlanner::getState(double *state) const {
+  const link *root = cfg->mech->root;
+  state[0] = root->x(0);
+  state[1] = root->x(1);
+  state[2] = computeOmega(quaternion(1, 0, 0, 0), root->Q, 1)(2);
+}
+
+void motionPlanner::integrateCommand(int cmd, const double *state,
+                                     double *newState) {
+  double command[6];
+  double oldState[6] = {state[0], state[1], state[2]};
+  base->getCommand(cmd, command);
+  base->integrateCommand(command, oldState, newState);
 }
 
 int motionPlanner::checkIntersections(void) {
-  int i, j;
-  planarObstacle *ob;
-  static triple *basePts = NULL;
-  static int numBasePts = -1;
-
   base->computeBoundingPoints();
+  std::vector<triple> basePts;
+  for (const bodyPoint &pt : base->boundingPts) basePts.push_back(pt.xworld);
 
-  if (numBasePts != isize(base->boundingPts)) {
-    if (basePts) delete basePts;
-    basePts = new triple[isize(base->boundingPts)];
-    numBasePts = isize(base->boundingPts);
+  for (const planarObstacle &obs : obstacles) {
+    if (polygonsIntersect(basePts, obs.pts)) return 1;
   }
-  for (i = 0; i < isize(base->boundingPts); i++) {
-    basePts[i] = base->boundingPts[i].xworld;
-  }
-
-  for (i = 0; i < obstacles->n; i++) {
-    ob = (planarObstacle *)(obstacles->list[i]);
-
-    // check to see if base pts are inside obstacle
-    for (j = 0; j < isize(base->boundingPts); j++) {
-      if (isInside(basePts[j], ob->np, ob->pts)) {
-        return 1;
-      }
-    }
-
-    // check to see if obstacle pts are inside base
-    for (j = 0; j < ob->np; j++) {
-      if (isInside(ob->pts[j], isize(base->boundingPts), basePts)) {
-        return 1;
-      }
-    }
-  }
-
   return 0;
 }
 
-void motionPlanner::floodFill(int x, int y, int whichMap) {
-  int dx, dy;
-  int *cell;
+//////////////////////////////////////////////////////////////////////
+// potential field
+//////////////////////////////////////////////////////////////////////
 
-  for (dx = -1; dx <= 1; dx++) {
-    for (dy = -1; dy <= 1; dy++) {
-      if (!dx && !dy || dx && dy) continue;
-      if ((cell = getWsCell(x + dx, y + dy, whichMap)) && *cell != 1) {
-        *cell = 1;
-        floodFill(x + dx, y + dy, whichMap);
+/** labels the cells of the outlines of the obstacles, and those of the map's
+ * border, with 1, and returns them */
+std::vector<motionPlanner::cell2> motionPlanner::drawObstacles(
+    workspaceMap &dist) const {
+  std::vector<cell2> cells;
+  auto draw = [&](int x, int y) {
+    int &label = dist[index(x, y)];
+    if (label != FREE) return;
+    label = 1;
+    cells.push_back({x, y});
+  };
+
+  for (const planarObstacle &obs : obstacles) {
+    for (size_t j = 0; j < obs.pts.size(); j++) {
+      const triple &p1 = obs.pts[j];
+      const triple d = obs.pts[(j + 1) % obs.pts.size()] - p1;
+      const int steps = 1 + (int)(2 * hypot(d(0), d(1)) / cellSize);
+      for (int i = 0; i <= steps; i++) {
+        cell2 c;
+        const triple p = p1 + ((double)i / steps) * d;
+        if (findCell(p(0), p(1), c)) draw(c.x, c.y);
+      }
+    }
+  }
+  for (int i = 0; i < numCells; i++) {
+    draw(i, 0);
+    draw(i, numCells - 1);
+    draw(0, i);
+    draw(numCells - 1, i);
+  }
+  return cells;
+}
+
+/** computes the distance of each cell from the obstacles, and a skeleton of the
+ * free space: the cells where the waves from different obstacles meet */
+void motionPlanner::computeSkeleton(workspaceMap &dist,
+                                    workspaceMap &skeleton) const {
+  const int numTotal = numCells * numCells;
+  dist.assign(numTotal, FREE);
+  skeleton.assign(numTotal, FREE);
+  // the cell of an obstacle that each wave comes from
+  std::vector<cell2> source(numTotal);
+
+  std::deque<cell2> wave;
+  for (const cell2 &c : drawObstacles(dist)) {
+    source[index(c.x, c.y)] = c;
+    wave.push_back(c);
+  }
+  const int dirs[4][2] = {{-1, 0}, {0, -1}, {0, 1}, {1, 0}};
+  for (; !wave.empty(); wave.pop_front()) {
+    const cell2 c = wave.front();
+    const int i = index(c.x, c.y);
+    const int d = dist[i];
+    for (const auto &dir : dirs) {
+      const cell2 c2 = {c.x + dir[0], c.y + dir[1]};
+      if (!isInMap(c2.x, c2.y)) continue;
+      const int i2 = index(c2.x, c2.y);
+      if (dist[i2] == FREE) {
+        dist[i2] = d + 1;
+        source[i2] = source[i];
+        wave.push_back(c2);
+      } else if (dist[i2] == d + 1 || (dist[i2] == d && d > 1)) {
+        const int dx = source[i2].x - source[i].x;
+        const int dy = source[i2].y - source[i].y;
+        // far enough apart to be different obstacles, or sides of one
+        if (dx * dx + dy * dy >= 36 && skeleton[i] == FREE) {
+          skeleton[i2] = SKELETON;
+        }
       }
     }
   }
 }
 
-wspNode *motionPlanner::drawObstacles(int whichMap, int fill) {
-  int coord[2];
-  double x[2];
-
-  wspNode *head = NULL;
-
-  int i;
-  for (i = 0; i < obstacles->n; i++) {
-    planarObstacle *o = (planarObstacle *)(obstacles->list[i]);
-
-    triple fillPt(0, 0, 0);
-
-    for (int j = 0; j < o->np; j++) {
-      triple pt1 = o->pts[j];
-      triple pt2 = o->pts[(j + 1) % o->np];
-
-      double dx = pt2(0) - pt1(0);
-      double dy = pt2(1) - pt1(1);
-      double d;
-
-      fillPt += pt1;
-
-      if (fabs(dx) > fabs(dy)) {
-        if (dx < 0) {
-          triple temp = pt1;
-          pt1 = pt2;
-          pt2 = temp;
-          dx = -dx;
-          dy = -dy;
-        }
-        d = res * dy / dx;
-
-        for (x[0] = pt1(0), x[1] = pt1(1); x[0] <= pt2(0);
-             x[0] += res, x[1] += d) {
-          if (stateToWsCoord(x, coord)) {
-            wspNode *n = new wspNode;
-            n->x = coord[0];
-            n->y = coord[1];
-            n->next = head;
-            *getWsCell(n->x, n->y, whichMap) = 1;
-            if (whichMap == 0) {
-              *getWsCell(n->x, n->y, 2) = n->x * mapSize[1] + n->y;
-            }
-            head = n;
-          }
-        }
-      } else {
-        if (dy < 0) {
-          triple temp = pt1;
-          pt1 = pt2;
-          pt2 = temp;
-          dx = -dx;
-          dy = -dy;
-        }
-        d = res * dx / dy;
-
-        for (x[0] = pt1(0), x[1] = pt1(1); x[1] <= pt2(1);
-             x[0] += d, x[1] += res) {
-          if (stateToWsCoord(x, coord)) {
-            wspNode *n = new wspNode;
-            n->x = coord[0];
-            n->y = coord[1];
-            n->next = head;
-            *getWsCell(n->x, n->y, whichMap) = 1;
-            if (whichMap == 0) {
-              *getWsCell(n->x, n->y, 2) = n->x * mapSize[1] + n->y;
-            }
-            head = n;
-          }
-        }
-      }
-    }
-
-    if (fill) {
-      fillPt /= o->np;
-      x[0] = fillPt(0);
-      x[1] = fillPt(1);
-
-      if (stateToWsCoord(x, coord)) {
-        floodFill(coord[0], coord[1], whichMap);
-      }
-    }
-  }
-
-  for (i = 0; i < mapSize[0]; i++) {
-    wspNode *n = new wspNode;
-    n->x = i;
-    n->y = 0;
-    n->next = head;
-    *getWsCell(n->x, n->y, whichMap) = 1;
-    if (whichMap == 0) {
-      *getWsCell(n->x, n->y, 2) = n->x * mapSize[1] + n->y;
-    }
-    head = n;
-  }
-  for (i = 0; i < mapSize[0]; i++) {
-    wspNode *n = new wspNode;
-    n->x = i;
-    n->y = mapSize[1] - 1;
-    n->next = head;
-    *getWsCell(n->x, n->y, whichMap) = 1;
-    if (whichMap == 0) {
-      *getWsCell(n->x, n->y, 2) = n->x * mapSize[1] + n->y;
-    }
-    head = n;
-  }
-  for (i = 0; i < mapSize[1]; i++) {
-    wspNode *n = new wspNode;
-    n->x = 0;
-    n->y = i;
-    n->next = head;
-    *getWsCell(n->x, n->y, whichMap) = 1;
-    if (whichMap == 0) {
-      *getWsCell(n->x, n->y, 2) = n->x * mapSize[1] + n->y;
-    }
-    head = n;
-  }
-  for (i = 0; i < mapSize[1]; i++) {
-    wspNode *n = new wspNode;
-    n->x = mapSize[0] - 1;
-    n->y = i;
-    n->next = head;
-    *getWsCell(n->x, n->y, whichMap) = 1;
-    if (whichMap == 0) {
-      *getWsCell(n->x, n->y, 2) = n->x * mapSize[1] + n->y;
-    }
-    head = n;
-  }
-
-  return head;
-}
-
-void motionPlanner::writeMaps(int fileIndex) {
-  char str[200];
-  int x, y;
-
-  sprintf(str, "voronoi%d.m", fileIndex);
-
-  FILE *fp = fopen(str, "w");
-  if (fp) {
-    fprintf(fp, "vor = [");
-    for (y = 0; y < mapSize[1]; y++) {
-      for (x = 0; x < mapSize[0]; x++) {
-        fprintf(fp, "%d ", *getWsCell(x, y, fileIndex));
-      }
-      if (y != mapSize[1] - 1) fprintf(fp, ",\n");
-    }
-    fprintf(fp, "];\n");
-    /*
-    fprintf(fp, "pot = [");
-    for (y = 0; y < mapSize[1]; y++) {
-      for (x = 0; x < mapSize[0]; x++) {
-        fprintf(fp, "%d ", *getWsCell(x, y, 0));
-      }
-      if (y != mapSize[1]-1) fprintf(fp, ",\n");
-    }
-    fprintf(fp, "];\n");
-    fprintf(fp, "image(pot);\n");
-    fprintf(fp, "figure;\n");
-    */
-    fprintf(fp, "image(vor);\n");
-    fclose(fp);
-    printf("wrote file %s\n", str);
-    fflush(stdout);
-  } else {
-    printf("Couldn't open file %s\n", str);
-  }
-}
-
-int computeDistFromKey(int key1, int key2, int size) {
-  int x1 = key1 / size;
-  int y1 = key1 % size;
-
-  int x2 = key2 / size;
-  int y2 = key2 % size;
-  x2 -= x1;
-  y2 -= y1;
-  return (int)(sqrt(x2 * x2 + y2 * y2));
-}
-
-void motionPlanner::computeVoronoiDiagram(void) {
-  wspNode **expList = new wspNode *[mapSize[0]];
-  int x, y;
-
-  for (int i = 0; i < numWsp; i++) {
-    bzero(wspArr[i], mapSize[0] * mapSize[1] * sizeof(int));
-  }
-  bzero(expList, mapSize[0] * sizeof(wspNode *));
-
-  expList[0] = drawObstacles(0, 0);
-
-  for (int j = 0; j < mapSize[0]; j++) {
-    if (!expList[j]) break;
-    wspNode *n;
-    while ((n = expList[j])) {
-      expList[j] = n->next;
-      int cost = *getWsCell(n->x, n->y, 0);
-
-      for (x = -1; x <= 1; x++) {
-        for (y = -1; y <= 1; y++) {
-          int *cell;
-          if (x != 0 && y != 0) continue;
-          if ((cell = getWsCell(n->x + x, n->y + y, 0))) {
-            if (*cell == 0) {
-              *cell = cost + 1;
-              wspNode *n2 = new wspNode;
-              n2->x = n->x + x;
-              n2->y = n->y + y;
-              n2->next = expList[cost];
-              *getWsCell(n2->x, n2->y, 0) = cost + 1;
-              *getWsCell(n2->x, n2->y, 2) = *getWsCell(n->x, n->y, 2);
-              expList[cost] = n2;
-            } else if (*cell == cost + 1 || (*cell == cost && cost > 1)) {
-              // found a point on the skeleton
-              if (computeDistFromKey(*getWsCell(n->x, n->y, 2),
-                                     *getWsCell(n->x + x, n->y + y, 2),
-                                     mapSize[1]) > 5) {
-                if (*getWsCell(n->x, n->y, 1) == 0) {
-                  *getWsCell(n->x + x, n->y + y, 1) = -1;
-                }
-              }
-            }
-          }
-        }
-      }
-      delete n;
-    }
-  }
-
-  delete[] expList;
-}
-
-int motionPlanner::connectGoalToSkeleton(int whichMap) {
-  int x, y, dx, dy, mx, my, max;
-  double temp;
-  int *cell;
-  int coord[2];
-  double state[2];
-  double cost;
-
-  state[0] = goalControlPts[whichMap - 1](0);
-  state[1] = goalControlPts[whichMap - 1](1);
-  if (!stateToWsCoord(state, coord)) {
-    printf("bad coord: %d %d\n", coord[0], coord[1]);
-    fflush(stdout);
+/** computes the distance of each cell to the goal: from the cell to the
+ * skeleton, and then along that */
+int motionPlanner::computePotentialMap(const workspaceMap &dist,
+                                       const workspaceMap &skeleton,
+                                       const triple &goal,
+                                       workspaceMap &map) const {
+  cell2 start;
+  if (!findCell(goal(0), goal(1), start)) {
+    logError("motionPlanner::computePotentialMap");
+    logPrintf("  the goal is outside of the map.\n");
     return 0;
   }
 
-  x = coord[0];
-  y = coord[1];
-
-  while (*getWsCell(x, y, whichMap) == 0) {
-    *getWsCell(x, y, whichMap) = -1;
-    max = -1;
-    cost = *getWsCell(x, y, 0);
-    for (dx = -1; dx <= 1; dx++) {
-      for (dy = -1; dy <= 1; dy++) {
-        if (dx == 0 && dy == 0) continue;
-        cell = getWsCell(x + dx, y + dy, 0);
-        if (!cell) continue;
-        temp = (*cell - cost + 0.001) / sqrt(dx * dx + dy * dy);
-        if (temp > max) {
-          max = (int)temp;
-          mx = dx;
-          my = dy;
+  // Connect the goal to the skeleton, along the steepest way from the
+  // obstacles.  This ends at the latest where it meets itself.
+  map = skeleton;
+  for (cell2 c = start; map[index(c.x, c.y)] == FREE;) {
+    map[index(c.x, c.y)] = SKELETON;
+    double best = -HUGE_VAL;
+    cell2 next = c;
+    for (int dx = -1; dx <= 1; dx++) {
+      for (int dy = -1; dy <= 1; dy++) {
+        if ((!dx && !dy) || !isInMap(c.x + dx, c.y + dy)) continue;
+        const double slope =
+            (dist[index(c.x + dx, c.y + dy)] - dist[index(c.x, c.y)]) /
+            hypot(dx, dy);
+        if (slope > best) {
+          best = slope;
+          next = {c.x + dx, c.y + dy};
         }
       }
     }
-    x += mx;
-    y += my;
+    c = next;
   }
 
+  // Label the skeleton from the goal on.  The labels start from 1 here, as FREE
+  // is 0.
+  std::vector<cell2> wave(1, start);
+  map[index(start.x, start.y)] = 1;
+  for (size_t i = 0; i < wave.size(); i++) {
+    const cell2 c = wave[i];
+    for (int dx = -1; dx <= 1; dx++) {
+      for (int dy = -1; dy <= 1; dy++) {
+        if (!isInMap(c.x + dx, c.y + dy)) continue;
+        int &label = map[index(c.x + dx, c.y + dy)];
+        if (label != SKELETON) continue;
+        label = map[index(c.x, c.y)] + 1;
+        wave.push_back({c.x + dx, c.y + dy});
+      }
+    }
+  }
+  // the rest of the skeleton isn't connected to the goal
+  std::replace(map.begin(), map.end(), (int)SKELETON, (int)FREE);
+
+  // expand it to all cells
+  const int dirs[4][2] = {{-1, 0}, {0, -1}, {0, 1}, {1, 0}};
+  for (size_t i = 0; i < wave.size(); i++) {
+    const cell2 c = wave[i];
+    for (const auto &dir : dirs) {
+      const cell2 c2 = {c.x + dir[0], c.y + dir[1]};
+      if (!isInMap(c2.x, c2.y)) continue;
+      int &label = map[index(c2.x, c2.y)];
+      if (label != FREE) continue;
+      label = map[index(c.x, c.y)] + 1;
+      wave.push_back(c2);
+    }
+  }
+  for (int &label : map) label--;
   return 1;
-}
-
-wspNode **motionPlanner::computeSkeletonPotential(int whichMap) {
-  int dx, dy;
-  int coord[2];
-  double state[2];
-  int cost;
-  wspNode *head, *tail, *n;
-  int *cell;
-  wspNode **expList = new wspNode *[mapSize[0] * 2];
-
-  bzero(expList, mapSize[0] * sizeof(wspNode *) * 2);
-
-  state[0] = goalControlPts[whichMap - 1](0);
-  state[1] = goalControlPts[whichMap - 1](1);
-  stateToWsCoord(state, coord);
-
-  *getWsCell(coord[0], coord[1], whichMap) = 0;
-  head = new wspNode;
-  head->x = coord[0];
-  head->y = coord[1];
-  head->next = NULL;
-  tail = head;
-
-  while (head) {
-    cost = *getWsCell(head->x, head->y, whichMap);
-    for (dx = -1; dx <= 1; dx++) {
-      for (dy = -1; dy <= 1; dy++) {
-        if (dx == 0 && dy == 0) continue;
-        cell = getWsCell(head->x + dx, head->y + dy, whichMap);
-        if (!cell) continue;
-        if (*cell == -1) {
-          // found unlabelled neighbor in skeleton
-          *cell = cost + 1;
-          n = new wspNode;
-          n->x = head->x + dx;
-          n->y = head->y + dy;
-          n->next = NULL;
-          tail->next = n;
-          tail = n;
-
-          // enter cell into expansion list
-          n = new wspNode(*n);
-          n->next = expList[cost + 1];
-          expList[cost + 1] = n;
-        }
-      }
-    }
-    n = head->next;
-    delete head;
-    head = n;
-  }
-
-  return expList;
-}
-
-void motionPlanner::expandSkeleton(int whichMap, wspNode **expList1) {
-  int dx, dy, gx, gy;
-  int coord[2];
-  double state[2];
-  int cost;
-  wspNode *head, *n;
-  int *cell;
-  int whichList = 0;
-  wspNode **currentList;
-  wspNode **nextList;
-  int changed = 0;
-  int start;
-
-  state[0] = goalControlPts[whichMap - 1](0);
-  state[1] = goalControlPts[whichMap - 1](1);
-  stateToWsCoord(state, coord);
-
-  wspNode **expList2 = new wspNode *[mapSize[0] * 2];
-  bzero(expList2, mapSize[0] * sizeof(wspNode *) * 2);
-
-  // set goal cell potential to -1 for now to distinguish it from unset
-  // cells
-  gx = coord[0];
-  gy = coord[1];
-  *getWsCell(gx, gy, whichMap) = -1;
-
-  currentList = expList1;
-  nextList = expList2;
-
-  for (start = 0, changed = 1; changed; start++) {
-    changed = 0;
-    for (int i = 0; i < mapSize[0] * 2; i++) {
-      while ((head = currentList[i])) {
-        cost = *getWsCell(head->x, head->y, whichMap);
-        if (cost < 0) cost = 0;
-
-        for (dx = -1; dx <= 1; dx++) {
-          for (dy = -1; dy <= 1; dy++) {
-            if (dx && dy || !dx && !dy) continue;
-            cell = getWsCell(head->x + dx, head->y + dy, whichMap);
-            if (cell && *cell == 0) {
-              // found unlabeled neighbor
-              *cell = cost + 1;
-              n = new wspNode;
-              n->x = head->x + dx;
-              n->y = head->y + dy;
-              n->next = nextList[cost + 1];
-              nextList[cost + 1] = n;
-              changed = 1;
-            }
-          }
-        }
-        currentList[i] = head->next;
-        delete head;
-      }
-    }
-    whichList = 1 - whichList;
-    if (whichList == 0) {
-      currentList = expList1;
-      nextList = expList2;
-    } else {
-      currentList = expList2;
-      nextList = expList1;
-    }
-  }
-  *getWsCell(gx, gy, whichMap) = 0;
-
-  // writeMaps(whichMap);
-
-  delete expList1;
-  delete expList2;
 }
 
 int motionPlanner::computeWorkspacePotentials(void) {
-  computeVoronoiDiagram();
+  potential.clear();
+  // without obstacles, computePotential() uses the distance
+  if (obstacles.empty()) return 1;
 
-  // copy voronoi diagram to each workspace map
-  int i;
-  for (i = 2; i < numWsp; i++) {
-    bcopy(wspArr[1], wspArr[i], mapSize[0] * mapSize[1] * sizeof(int));
+  workspaceMap dist, skeleton;
+  computeSkeleton(dist, skeleton);
+  potential.resize(goalControlPts.size());
+  for (size_t i = 0; i < potential.size(); i++) {
+    if (!computePotentialMap(dist, skeleton, goalControlPts[i], potential[i])) {
+      return 0;
+    }
   }
-
-  for (i = 1; i < isize(base->controlPts) + 1; i++) {
-    if (!connectGoalToSkeleton(i)) return 0;
-    wspNode **expList = computeSkeletonPotential(i);
-    expandSkeleton(i, expList);
-  }
-
   return 1;
 }
 
+/// the potential of the base where it is
 double motionPlanner::computePotential(void) {
-  double potential = 0;
-  triple dx;
-  double min, max;
-  double state[2];
-  int coord[2];
-  int *cell;
-
   base->computeControlPoints();
+  const int n = isize(base->controlPts);
 
-  min = 1e6;
-  max = -1;
-  if (obstacles->n > 0) {
-    for (int i = 0; i < isize(base->controlPts); i++) {
-      state[0] = base->controlPts[i].xworld(0);
-      state[1] = base->controlPts[i].xworld(1);
-      if (stateToWsCoord(state, coord) &&
-          (cell = getWsCell(coord[0], coord[1], i + 1))) {
-        if (*cell < min) min = *cell;
-        if (*cell > max) max = *cell;
+  if (obstacles.empty()) {
+    double sum = 0;
+    for (int i = 0; i < n; i++) {
+      const triple d = goalControlPts[i] - base->controlPts[i].xworld;
+      sum += d * d;
+    }
+    return sqrt(sum / n);
+  }
+
+  // a point outside of the map is farther away than any other
+  double min = HUGE_VAL, max = 0;
+  for (int i = 0; i < n; i++) {
+    const triple &x = base->controlPts[i].xworld;
+    cell2 c;
+    const double p = findCell(x(0), x(1), c) ? potential[i][index(c.x, c.y)]
+                                             : numCells * numCells;
+    min = std::min(min, p);
+    max = std::max(max, p);
+  }
+  return (min + 0.1 * max) * cellSize;
+}
+
+//////////////////////////////////////////////////////////////////////
+// search
+//////////////////////////////////////////////////////////////////////
+
+int motionPlanner::planPath(const double *start, const double *goal,
+                            std::vector<int> &cmds) {
+  cmds.clear();
+  const int startCell = findStateCell(start);
+  const int goalCell = findStateCell(goal);
+  if (startCell < 0 || goalCell < 0) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("motionPlanner::planPath");
+      logPrintf("  the %s is outside of the map.\n",
+                startCell < 0 ? "start" : "goal");
+    }
+    return 0;
+  }
+  if (base->controlPts.empty()) {
+    logError("motionPlanner::planPath");
+    logPrintf("  the base (class %s) has no control points.\n",
+              base->className());
+    return 0;
+  }
+
+  link *root = cfg->mech->root;
+  const triple savedX = root->x;
+  const quaternion savedQ = root->Q;
+
+  setState(goal);
+  int found = !checkIntersections();
+  base->computeControlPoints();
+  goalControlPts.clear();
+  for (const bodyPoint &pt : base->controlPts) {
+    goalControlPts.push_back(pt.xworld);
+  }
+  found = found && computeWorkspacePotentials();
+
+  if (found && startCell != goalCell) {
+    found = 0;
+
+    // Maneuvers cost nothing for a holonomic base.  Any other one has to
+    // maneuver close to the goal, where the potential would be misleading.
+    double potentialWeight = base->isHolonomic() ? 1 : pwt;
+    const double maneuverWeight = base->isHolonomic() ? 0 : nmwt;
+
+    std::vector<char> visited((size_t)numCells * numCells * numAngles, 0);
+    std::deque<searchNode> nodes;  // it doesn't move its elements
+    std::priority_queue<queueEntry> queue;
+    auto add = [&](const searchNode &node) {
+      nodes.push_back(node);
+      queue.push(
+          {node.dist * potentialWeight + node.numManeuvers * maneuverWeight,
+           (int)nodes.size(), &nodes.back()});
+    };
+
+    setState(start);
+    searchNode first = {{start[0], start[1], start[2]},
+                        computePotential(),
+                        0,
+                        -1,
+                        startCell,
+                        false,
+                        NULL};
+    visited[startCell] = 1;
+    add(first);
+
+    while (!found && !queue.empty()) {
+      const searchNode *current = queue.top().node;
+      queue.pop();
+      if (!base->isHolonomic() && current->dist < base->maneuverRadius()) {
+        potentialWeight = 0;
+      }
+      for (int i = 0; i < base->numCommands() && !found; i++) {
+        double state[6];
+        integrateCommand(i, current->state, state);
+        const int cell = findStateCell(state);
+        if (cell < 0) continue;
+        // a command may be too short to leave the cell, but not two of them
+        const bool sameCell = cell == current->cell;
+        if (visited[cell] && (!sameCell || current->sameCell)) continue;
+
+        setState(state);
+        if (checkIntersections()) continue;
+        visited[cell] = 1;
+        found = cell == goalCell;
+        add({{state[0], state[1], state[2]},
+             computePotential(),
+             current->numManeuvers + (i != current->cmd),
+             i,
+             cell,
+             sameCell,
+             current});
       }
     }
-    return (min + 0.1 * max) * res;
-  } else {
-    for (int i = 0; i < isize(base->controlPts); i++) {
-      dx = goalControlPts[i] - base->controlPts[i].xworld;
-      potential += dx * dx;
-    }
-    potential /= isize(base->controlPts);
-    return sqrt(potential);
-  }
-}
 
-inline void motionPlanner::computeCost(searchNode *n) {
-  n->cost = n->dist * pwt + n->nm * nmwt;
-}
-
-inline void floatStateToDouble(float *f, double *d, int dim) {
-  d[0] = f[0];
-  d[1] = f[1];
-  d[2] = f[2];
-  if (dim == 6) {
-    d[3] = f[3];
-    d[4] = f[4];
-    d[5] = f[5];
-  }
-}
-
-inline void doubleStateToFloat(double *d, float *f, int dim) {
-  f[0] = d[0];
-  f[1] = d[1];
-  f[2] = d[2];
-  if (dim == 6) {
-    f[3] = d[3];
-    f[4] = d[4];
-    f[5] = d[5];
-  }
-}
-
-ptrList *motionPlanner::planPath(double *start, double *goal) {
-  goalState = goal;
-  startState = start;
-  double saveState[6];
-  double state[6], tempState[6];
-  int i, nm;
-  int coord[6];
-  double cmd[6];
-  int foundGoal;
-  searchNode *current, *next;
-  splayTree *priQ = new splayTree;
-  ptrList *pathCmds = NULL;
-  plannerCell *cell;
-  ptrList *closed = new ptrList;
-
-  if (stateToCoord(start, coord)) {
-    cell = getCell(coord);
-    cell->flag = plannerCell::VISITED;
-    printf("starting coords: %d %d %d\n", coord[0], coord[1], coord[2]);
-  } else {
-    fprintf(stderr, "Bad starting state.\n");
-    return NULL;
-  }
-
-  if (stateToCoord(goal, coord)) {
-    getCell(coord)->flag = plannerCell::GOAL;
-    printf("goal coords: %d %d %d\n", coord[0], coord[1], coord[2]);
-  } else {
-    fprintf(stderr, "Bad goal state.\n");
-    return NULL;
-  }
-
-  base->setCommandDistance(res, angleRes);
-
-  // save state and compute goal control points
-  base->getKinematicState(saveState);
-  base->setKinematicState(goal);
-  base->computeControlPoints();
-  if (checkIntersections()) {
-    fprintf(stderr, "Goal state has intersection with obstacle.\n");
-    return NULL;
-  }
-
-  for (i = 0; i < isize(base->controlPts); i++) {
-    goalControlPts[i] = base->controlPts[i].xworld;
-    printf("goalControlPts[i] = %.3f %.3f %.3f\n", goalControlPts[i](0),
-           goalControlPts[i](1), goalControlPts[i](2));
-  }
-
-  if (!computeWorkspacePotentials()) {
-    return NULL;
-  }
-
-  bzero(cmd, 6 * sizeof(float));
-
-  base->setKinematicState(start);
-  current = new searchNode(computePotential(), 0, -1, NULL, cell, 0);
-  doubleStateToFloat(start, current->state, dim);
-
-  computeCost(current);
-  priQ->insertItem(current->cost, current);
-
-  if (base->isHolonomic()) {
-    nmwt = 0.0;
-    pwt = 1.0;
-  }
-
-  foundGoal = 0;
-  while (!foundGoal && (current = priQ->popMin())) {
-    if (!base->isHolonomic() &&
-        (sqrt(current->dist) < base->maneuverRadius())) {
-      pwt = 0.0;
-    }
-    closed->addPtr(current);
-    for (i = 0; i < base->numCommands(); i++) {
-      // printf("cmd: %d\n", i);
-      base->getCommand(i, cmd);
-      floatStateToDouble(current->state, tempState, dim);
-      base->integrateCommand(cmd, tempState, state);
-      if (stateToCoord(state, coord)) {
-        cell = getCell(coord);
-        if (cell->flag == plannerCell::OPEN ||
-            (cell == current->cell && !current->sameCell)) {
-          // printf("open\n");
-          cell->flag = plannerCell::VISITED;
-          base->setKinematicState(state);
-          if (!checkIntersections()) {
-            if (i != current->whichCmd)
-              nm = current->nm + 1;
-            else
-              nm = current->nm;
-            next = new searchNode(computePotential(), nm, i, current, cell,
-                                  cell == current->cell ? 1 : 0);
-            doubleStateToFloat(state, next->state, dim);
-            computeCost(next);
-            priQ->insertItem(next->cost, next);
-          }
-        } else if (cell->flag == plannerCell::VISITED) {
-          // printf("visited\n");
-          continue;
-        } else {
-          // plannerCell::GOAL
-          next = new searchNode(computePotential(), 0, i, current, cell, 0);
-          doubleStateToFloat(state, next->state, dim);
-          foundGoal = 1;
-          break;
-        }
-      } else {
-        // printf("off map\n");
+    if (found) {
+      for (const searchNode *n = &nodes.back(); n->prev; n = n->prev) {
+        cmds.push_back(n->cmd);
       }
+      std::reverse(cmds.begin(), cmds.end());
+    }
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("motionPlanner: %s after %d states.\n",
+                found ? "found a path" : "no path", isize(nodes));
     }
   }
 
-  if (foundGoal) {
-    pathCmds = new ptrList;
-    current = next;
-
-    while (current && current->prev) {
-      pathCmds->addPtr((void *)current->whichCmd);
-      current = current->prev;
-    }
-  }
-
-  base->setKinematicState(saveState);
-  base->cfg->updatePose();
-  delete priQ;
-
-  printf("closed: %d\n", closed->n);
-  fflush(stdout);
-  for (i = 0; i < closed->n; i++) {
-    delete (searchNode *)(closed->list[i]);
-  }
-  delete closed;
-
-  return pathCmds;
+  root->x = savedX;
+  root->Q = savedQ;
+  root->r = matrix3(root->Q);
+  cfg->updatePose();
+  return found;
 }
