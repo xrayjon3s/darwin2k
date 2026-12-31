@@ -16,6 +16,10 @@ moonPatrol   d2kSimView moonPatrol.hjson moonPatrol.cfg.hjson
 moonPatrol8  d2kSimView moonPatrol.hjson moonPatrol8.cfg.hjson
 dual         d2kSimView rocker-dual.hjson rocker.cfg.hjson rockerBogie2.cfg.hjson
 walker       evStandaloneView p/walker/walkerPM.hjson walker.hjson walker2.cfg.hjson
+antenna      evStandaloneView p/ap/apPM.hjson p/ap/apEval.hjson p/ap/rover.cfg.hjson
+stacker      evStandaloneView p/stacker/stackerPM.hjson p/stacker/stackerEval.hjson p/stacker/gantry.cfg.hjson
+sky          evStandaloneView p/sky/skyPM.hjson p/sky/skyEval.hjson p/sky/sky.cfg.hjson
+tether       d2kSimView ttest.hjson tether.cfg.hjson
 hair         mtestView hair.hjson
 rope         mtestView rope.hjson
 </pre>
@@ -37,6 +41,14 @@ rope         mtestView rope.hjson
  <li><u>walker</u> - A two-handed robot walks along a truss, turns onto
  its other faces, and inspects a joint.  It holds the truss with one hand while
  it moves the other; a feed-forward controller computes the torques.
+ <li><u>antenna</u> - A rover drives over rough terrain while it points
+ its antenna at two targets.
+ <li><u>stacker</u> - A gantry moves carriers between a platform and the
+ corners of a rack.
+ <li><u>sky</u> - A robot with three hands takes a tube, and carries it along a
+ structure while it walks on that.  This robot only does the first of the three
+ tubes of the task.
+ <li><u>tether</u> - An arm with a tether at its end.
  </ul>
 
 <p>
