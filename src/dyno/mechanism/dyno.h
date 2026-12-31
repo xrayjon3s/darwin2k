@@ -1922,6 +1922,14 @@ class mechanism {
 
   /// computes M and V even if tryFeatherstone is set
   int evaluateMatrices(void);
+
+  /// computes systemAcc, for joints that are either held or not
+  int solveDynamics(int &appliedImpulse);
+
+  /// computes systemAcc, and which joints with dry friction don't move
+  int solveWithSticking(int &appliedImpulse);
+
+  void updateConstraintsActive(void);
   int updateAfterImpulse(vector *TmV);
   int updateFlags(void);
   int copyStateDot(double *state, double *stateDot, int appliedImpulse);

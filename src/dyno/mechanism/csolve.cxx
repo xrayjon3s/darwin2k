@@ -205,18 +205,11 @@ int constraintSolver::composeMatricesCommon(void) {
     S.clear();
   }
 
-  // Also add bilateral contacts to C, since they'll
-  // always be maintained.
   for (i = 0; i < numConstraints(); i++) {
     constraint *c = getConstraint(i);
 
     for (j = 0; j < c->dim(); j++) {
       if (!bilateralOnly) {
-        if (c->isBilateral()) {
-          // add each of c's indices to C
-          C.push_back(c->findex + j);
-        }
-
         // set tolerances appropriately
         if (c->isFrictional(c->findex + j)) {
           tol(c->findex + j) = FRICTION_TOL;
@@ -540,7 +533,7 @@ int constraintSolver::computeImpulse(void) {
   // want to break them by applying the impulse
   for (i = 0; i < n; i++) {
     constraint *c = constraintFromIndex[i];
-    if (c->isBilateral()) ignored[i] = 0;
+    if (c->isBilateral() && c->transmitsImpulse()) ignored[i] = 0;
     /*
     else if (c->isFrictional(i) && ((frictionContact *)c)->sliding == 1 &&
              !ignored[c->findex]) {
@@ -587,7 +580,8 @@ int constraintSolver::computeImpulse(void) {
 
     for (i = 0; i < n; i++) {
       constraint *c = constraintFromIndex[i];
-      if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i)) {
+      if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i) &&
+          c->transmitsImpulse()) {
         // our impulse caused the velocity at this point to be
         // negative; add this constraint to the system and try again
         ignored[i] = 0;
@@ -663,7 +657,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
   // need to make sure that bilateral constraints are observered
   for (i = 0; i < n; i++) {
     constraint *c = constraintFromIndex[i];
-    if (c->isBilateral()) ignored[i] = 0;
+    if (c->isBilateral() && c->transmitsImpulse()) ignored[i] = 0;
   }
 
   while (!satisfied) {
@@ -691,7 +685,8 @@ int constraintSolver::computeConsistencyImpulse(void) {
 
     for (i = 0; i < n; i++) {
       constraint *c = constraintFromIndex[i];
-      if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i)) {
+      if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i) &&
+          c->transmitsImpulse()) {
         ignored[i] = 0;
         satisfied = 0;
         if (verboseLevel >= SO_DEBUG) {
@@ -730,8 +725,18 @@ int constraintSolver::applyImpulse(void) {
     LPRINT_VECTOR(*mech->systemAcc);
   }
 
+  // whether the impulse moved a joint that was held by friction
+  auto deactivated = [this] {
+    for (int k = 0; k < numConstraints(); k++) {
+      constraint *c = getConstraint(k);
+      if (!c->active && !c->transmitsImpulse()) return true;
+    }
+    return false;
+  };
+
   if (useFeatherstoneConstraints) {
     mech->applyImpulseF(x);
+    if (deactivated()) return 2;
     composeB();
   } else {
     // need to update mechanism state; re-evaluate s-vals to reflect changes
@@ -739,6 +744,7 @@ int constraintSolver::applyImpulse(void) {
     *mech->systemVel += dvel;
 
     mech->updateAfterImpulse(&TmV);
+    if (deactivated()) return 2;
 
     // need to recompute bc, since it depends on constraint::eval()
     // also, check to see if any constraints have become deactivated by
@@ -1323,6 +1329,59 @@ double constraintSolver::maxStep(std::vector<int> &U, int &j, int &limited) {
   return s;
 }
 
+// Several constraints can hold the same motion, for example if a joint rests on
+// its limit while friction or a closed loop of links holds it, too. Then df is
+// a set of forces between them that has no effect, and they can't correct their
+// errors independently. The errors are small, so do without these corrections.
+// Returns whether there were any.
+bool constraintSolver::dropCorrections(void) {
+  const double max = d2kMath::base(df).cwiseAbs().maxCoeff();
+  bool dropped = false;
+  for (int i = 0; i < n; i++) {
+    if (fabs(df(i)) <= DEPENDENT_TOL * max || cc(i) == 0) continue;
+    dropCorrection[i] = 1;
+    dropped = true;
+  }
+  return dropped;
+}
+
+// No force has an effect on some rows, for example if a pin should move a link
+// in a direction in which its joints can't. If there are only bilateral
+// constraints, their accelerations are as small as possible, but not zero. Do
+// the same here. Returns whether there were any such rows among those in U.
+bool constraintSolver::ignoreUnreachable(const std::vector<int> &U) {
+  const double scale = d2kMath::base(A).cwiseAbs().maxCoeff() *
+                       d2kMath::base(df).cwiseAbs().maxCoeff();
+  bool found = false;
+  for (int d : U) {
+    if (!constraintFromIndex[d]->isBilateral() || unreachable[d]) continue;
+    if (fabs(da(d)) > DEPENDENT_TOL * scale) continue;
+    unreachable[d] = 1;
+    found = true;
+  }
+  return found;
+}
+
+bool constraintSolver::isSatisfied(constraint *c, int j) {
+  return unreachable[c->findex + j] || c->satisfied(a, f, j);
+}
+
+// Puts the bilateral constraints, which are always maintained, into C, and
+// clears the other sets.
+void constraintSolver::resetSets(void) {
+  C.clear();
+  NC.clear();
+  Cf.clear();
+  NCf.clear();
+  Lp.clear();
+  Ln.clear();
+  for (int i = 0; i < numConstraints(); i++) {
+    const constraint *c = getConstraint(i);
+    if (!c->isBilateral()) continue;
+    for (int j = 0; j < c->dim(); j++) C.push_back(c->findex + j);
+  }
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp)
@@ -1339,6 +1398,8 @@ double constraintSolver::maxStep(std::vector<int> &U, int &j, int &limited) {
 //    -1 - applied impulse
 //    -2 - applied impulse, and one or more constraints were deactivated
 //         afterwards; restart w/ new constraint set
+//    -3 - restart without some of the corrections; see dropCorrections()
+//         and ignoreUnreachable()
 //
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp) {
@@ -1414,7 +1475,7 @@ int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp) {
       int d = U[i];
       constraint *c = constraintFromIndex[d];
 
-      if (c->satisfied(a, f, d - c->findex)) {
+      if (isSatisfied(c, d - c->findex)) {
         noUchange = 0;
         driveForce[d] = 0;
         if (verboseLevel >= SO_DEBUG) {
@@ -1537,21 +1598,14 @@ int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp) {
 
     s = maxStep(U, j, limited);
 
+    if (j == -1 && (dropCorrections() || ignoreUnreachable(U))) return -3;
+
     if (j == -1) {
       if (computeConsistencyImpulse()) {
         // successfully applied impulse; clear sets and return -1
         // to indicate that things should be restarted
         if (verboseLevel >= SO_DEBUG) {
           logPrintf("=== successfully applied impulse.\n");
-          logPrintf("  clearing sets.\n");
-          NC.clear();
-          NCf.clear();
-          C.clear();
-          Cf.clear();
-          S.clear();
-          U.clear();
-          Lp.clear();
-          Ln.clear();
         }
         if (applyImpulse() == 2) return -2;  // constraints were deactivated
         return -1;
@@ -1894,11 +1948,13 @@ int constraintSolver::verifyForces(void) {
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::computeForces(std::vector<constraint *> *bconstraints,
                                     std::vector<constraint *> *uconstraints,
-                                    const vector &TmV, int &appliedImpulse) {
+                                    const vector &InitialTmV,
+                                    int &appliedImpulse) {
   int i, j;
   int doCorrections = 0;
   vector dT(mech->systemDOFs);  // change to torque vector
   std::vector<int> U;
+  vector TmV = InitialTmV;
 
 reset:
 
@@ -1925,15 +1981,6 @@ reset:
         bilateralOnly = 0;
       }
     }
-  }
-
-  if (!bilateralOnly) {
-    C.clear();
-    NC.clear();
-    Cf.clear();
-    NCf.clear();
-    Lp.clear();
-    Ln.clear();
   }
 
   if (verboseLevel >= SO_DEBUG) {
@@ -1969,32 +2016,36 @@ reset:
     //////////////////////////////////////
     // compute the impulse and apply it
     //////////////////////////////////////
-    appliedImpulse = computeImpulse();
-
-    if (appliedImpulse) {
+    if (computeImpulse()) {
       int retval = applyImpulse();
       if (retval == 2) {
         // impulse caused some constraints to deactivate (probably stiction
         // constraints); recompute matrices and everything
         appliedImpulse = 1;
+        TmV = *mech->Ts - *mech->Vs;
         goto reset;
       } else if (retval == 1)
         appliedImpulse = 1;
     }
   }
 
+  dropCorrection.assign(n, 0);
+  unreachable.assign(n, 0);
+
   // look out, I actually use a GOTO below!
 restart:
+  if (!bilateralOnly) resetSets();
+
   ////////////////////////////////////////
   // compute corrective acceleration
   ////////////////////////////////////////
-  vector cc(n);
+  cc.resize(n);
   cc = 0;
   if (constraintUseCorrections) {
     for (i = 0; i < isize(constraints); i++) {
       constraint *c = getConstraint(i);
       for (j = 0; j < c->dim(); j++) {
-        if (c->correctDrift(j)) {
+        if (c->correctDrift(j) && !dropCorrection[c->findex + j]) {
           doCorrections = 1;
           cc(c->findex + j) = c->computeCorrection(j, !ignored[c->findex + j]);
           if (verboseLevel >= SO_ULTRASPEW) {
@@ -2058,7 +2109,7 @@ restart:
             if (firstTime) addConstraint = 1;
           }
           if (firstTime && !doFriction && !c->isBilateral()) addConstraint = 1;
-          if (addConstraint || !c->satisfied(a, f, j)) {
+          if (addConstraint || !isSatisfied(c, j)) {
             if (verboseLevel >= SO_DEBUG) {
               logPrintf("constraint %d, (%s) dim %d (d = %d) not satisfied\n",
                         i, c->className(), j, j + c->findex);
@@ -2082,16 +2133,21 @@ restart:
           satisfied = 0;
           failedCount++;
         } else if (retval == -1) {
+          appliedImpulse = 1;
           if (verboseLevel >= SO_DEBUG) {
-            appliedImpulse = 1;
             logPrintf("restarting after impulse.\n");
           }
+          goto restart;
+        } else if (retval == -3) {
+          b += cc;
+          a = b;
           goto restart;
         } else if (retval == -2) {
           appliedImpulse = 1;
           if (verboseLevel >= SO_INFO) {
             logPrintf("resetting after impulse.\n");
           }
+          TmV = *mech->Ts - *mech->Vs;
           goto reset;
         }
       }

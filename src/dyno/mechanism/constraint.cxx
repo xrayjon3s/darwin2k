@@ -1955,12 +1955,9 @@ jointStictionConstraint::jointStictionConstraint(joint *Jt, double Fmax,
   coef = 0;
 
   vtol = jt->vtol(jdim);
-
-  allocatePosLimits();
-  allocateNegLimits();
-  _hasPosLimit[0] = _hasNegLimit[0] = 1;
-  maxForce[0] = fmax;
-  minForce[0] = -fmax;
+  slip = 0;
+  kp = 0;
+  kv = 12;
 
   links.push_back(jt->l0);
   links.push_back(jt->l1);
@@ -3099,6 +3096,26 @@ int addJointConstraints(mechanism *m,
         return 0;
       }
       if (jointConstraints) jointConstraints->push_back(jlc);
+    }
+  }
+  return 1;
+}
+
+int addJointStiction(mechanism *m) {
+  if (!m->ds) {
+    logError("addJointStiction");
+    logPrintf("  You must first add the mechanism to a dynamicSystem\n");
+    return 0;
+  }
+  for (int i = 0; i < m->numJoints(); i++) {
+    joint *jt = m->getJoint(i);
+    if (jt->dim() != 1 || jt->dryFriction(0) <= 0) continue;
+    auto stiction = std::make_unique<jointStictionConstraint>(jt);
+    stiction->verboseLevel = constraintVerboseLevel;
+    if (!m->ds->addObject(std::move(stiction))) {
+      logError("addJointStiction");
+      logPrintf("  failed to add the constraint for joint %d\n", i);
+      return 0;
     }
   }
   return 1;

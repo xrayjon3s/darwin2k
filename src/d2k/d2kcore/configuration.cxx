@@ -523,6 +523,11 @@ int configuration::init(dynamicSystem *ds) {
       retval = 0;
     }
   }
+  if (addStaticJointFriction && !addJointStiction(mech)) {
+    logError("configuration::init");
+    logPrintf("  failed to add static friction\n");
+    retval = 0;
+  }
 
   return retval;
 }

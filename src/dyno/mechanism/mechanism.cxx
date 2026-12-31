@@ -1858,6 +1858,176 @@ int mechanism::computeSystemInverse(void) {
   return retval;
 }
 
+int mechanism::solveDynamics(int &appliedImpulse) {
+  int i, retval = 1;
+  vector TmV(systemDOFs);
+
+  if (dynamicsDirty) evaluateEquations();
+  appliedImpulse = 0;
+
+  if (numChildren() > 0) {
+    // compose Ts and Vs
+
+    Ts->setSlice(T, 0);
+    Vs->setSlice(V, 0);
+
+    for (i = 0; i < numChildren(); i++) {
+      mechanism *child = getChild(i);
+      Ts->setSlice(child->T, child->offset);
+      Vs->setSlice(child->V, child->offset);
+    }
+  }
+  if (findNaNs(*Ts)) {
+    logWarning("mechanism::solveDynamics");
+    logPrintf("  fixing NaNs in torque command\n");
+    fixNaNs(*Ts);
+  }
+  TmV = *Ts - *Vs;
+
+  usedCS = 0;
+
+  if (!constraintsActive) {
+    if (tryFeatherstone) {
+      if (!computeDynamicsF()) {
+        logError("mechanism::solveDynamics");
+        logPrintf("  Featherstone dynamics failed\n");
+        return 0;
+      }
+    } else {
+      // don't need Minv, so use cholesky
+      if (!doLUD(*Ms, *systemAcc, TmV, dataOrNull(systemLocked()))) {
+        logError("mechanism::solveDynamics");
+        logPrintf("  singular mass matrix!\n");
+        PRINT_MATRIX(*Ms);
+        return 0;
+      }
+    }
+  } else {
+    if (useFeatherstoneConstraints) {
+      if (!computeDynamicsF()) {
+        logError("mechanism::solveDynamics");
+        logPrintf("  Featherstone dynamics failed\n");
+        return 0;
+      }
+    } else {
+      retval = computeSystemInverse();
+      if (!retval) {
+        logError("mechanism::solveDynamics");
+        logPrintf("  computeSystemInverse() failed\n");
+        PRINT_MATRIX(*Ms);
+        retval = 0;
+      }
+      retval = 1;
+      *systemAcc = *Minvs * TmV;
+    }
+
+    if (!cs) {
+      cs = std::make_unique<constraintSolver>(this);
+      cs->verboseLevel = constraintVerboseLevel;
+    }
+    int temp;
+
+    // the constraint solver needs systemVel, so make sure it's updated
+    // now
+    updateSystemVelFromMech();
+
+    temp = cs->computeForces(&bconstraints, &uconstraints, TmV, appliedImpulse);
+    usedCS = 1;
+    if (!temp) {
+      logError("mechanism::solveDynamics");
+      logPrintf("  constraintSolver::computeForces() failed.\n");
+      logPrintf("  ignoring uconstraints.\n");
+      retval = 0;
+    }
+  }
+
+  return retval;
+}
+
+// Solves the dynamics so that each joint with a jointStictionConstraint either
+// doesn't move, or has its full friction: a box-constrained linear
+// complementarity problem.
+int mechanism::solveWithSticking(int &appliedImpulse) {
+  std::vector<jointStictionConstraint *> joints;
+  for (int i = 0; i < isize(bconstraints); i++) {
+    constraint *c = getBConstraint(i);
+    if (!IS_OF_TYPE(c, jointStictionConstraint, 1)) continue;
+    auto *stiction = (jointStictionConstraint *)c;
+    stiction->slip = 0;
+    stiction->setDynamicValues();
+    if (stiction->active) {
+      constraintsActive = 1;
+      joints.push_back(stiction);
+    }
+  }
+  if (joints.empty()) return solveDynamics(appliedImpulse);
+
+  auto torque = [](jointStictionConstraint *c) -> double & {
+    mechanism *m = c->jt->mech;
+    return m->T(c->jt->offset - m->offset + c->jdim);
+  };
+  std::vector<double> commands;
+  for (jointStictionConstraint *c : joints) commands.push_back(torque(c));
+
+  // Changing all wrong joints at once is fast, but might not end; changing the
+  // last one does (Murty's method).
+  const int maxBlockSteps = 5;
+  const int maxSteps = maxBlockSteps + 4 * isize(joints);
+  int retval = 0;
+  appliedImpulse = 0;
+  for (int step = 0; step < maxSteps; step++) {
+    int impulse = 0;
+    retval = solveDynamics(impulse);
+    appliedImpulse |= impulse;
+    if (!retval) break;
+
+    bool changed = false;
+    for (int i = isize(joints) - 1; i >= 0; i--) {
+      jointStictionConstraint *c = joints[i];
+      const double limit = c->maxFriction();
+      int slip = c->slip;
+      if (fabs(c->jt->vel(c->jdim)) >= c->vtol) {
+        // an impulse moved it, so it has its friction from setDynamicValues()
+        slip = 0;
+      } else if (c->slip) {
+        // friction can't accelerate the joint
+        const double acc = (*systemAcc)(c->jt->offset + c->jdim);
+        if (acc * c->slip > CONSTRAINT_TOL) slip = 0;
+      } else if (c->active) {
+        const double force = cs->f(c->index());
+        if (fabs(force) > limit * (1 + CONSTRAINT_TOL)) {
+          slip = force > 0 ? 1 : -1;
+        }
+      }
+      if (slip == c->slip) continue;
+      c->slip = slip;
+      torque(c) = commands[i] + slip * limit;
+      changed = true;
+      if (step >= maxBlockSteps) break;
+    }
+    if (!changed) break;
+
+    for (jointStictionConstraint *c : joints) c->setDynamicValues();
+    updateConstraintsActive();
+  }
+
+  for (int i = 0; i < isize(joints); i++) {
+    joints[i]->slip = 0;
+    torque(joints[i]) = commands[i];
+  }
+  return retval;
+}
+
+void mechanism::updateConstraintsActive(void) {
+  constraintsActive = 0;
+  for (int i = 0; i < isize(bconstraints); i++) {
+    if (getBConstraint(i)->active) constraintsActive = 1;
+  }
+  for (int i = 0; i < isize(uconstraints); i++) {
+    if (getUConstraint(i)->active) constraintsActive = 1;
+  }
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 //  void mechanism::computeAccelerationFromTorque(double *stateDot)
@@ -1879,7 +2049,6 @@ int mechanism::computeAccelerationFromTorque(double *state, double *stateDot,
   vector *accPtr = systemAcc;
   int i;
   int retval = 1;
-  vector TmV(systemDOFs);
   int start;
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
@@ -1906,83 +2075,7 @@ int mechanism::computeAccelerationFromTorque(double *state, double *stateDot,
   }
 
   if (dynamicsDirty) evaluateEquations();
-  appliedImpulse = 0;
-
-  if (numChildren() > 0) {
-    // compose Ts and Vs
-
-    Ts->setSlice(T, 0);
-    Vs->setSlice(V, 0);
-
-    for (i = 0; i < numChildren(); i++) {
-      mechanism *child = getChild(i);
-      Ts->setSlice(child->T, child->offset);
-      Vs->setSlice(child->V, child->offset);
-    }
-  }
-  if (findNaNs(*Ts)) {
-    logWarning("mechanism::computeAccelerationFromTorque");
-    logPrintf("  fixing NaNs in torque command\n");
-    fixNaNs(*Ts);
-  }
-  TmV = *Ts - *Vs;
-
-  usedCS = 0;
-
-  if (!constraintsActive) {
-    if (tryFeatherstone) {
-      if (!computeDynamicsF()) {
-        logError("mechanism::computeAccelerationFromTorque");
-        logPrintf("  Featherstone dynamics failed\n");
-        return 0;
-      }
-    } else {
-      // don't need Minv, so use cholesky
-      if (!doLUD(*Ms, *systemAcc, TmV, dataOrNull(systemLocked()))) {
-        logError("mechanism::computeAccelerationFromTorque");
-        logPrintf("  singular mass matrix!\n");
-        PRINT_MATRIX(*Ms);
-        return 0;
-      }
-    }
-  } else {
-    if (useFeatherstoneConstraints) {
-      if (!computeDynamicsF()) {
-        logError("mechanism::computeAccelerationFromTorque");
-        logPrintf("  Featherstone dynamics failed\n");
-        return 0;
-      }
-    } else {
-      retval = computeSystemInverse();
-      if (!retval) {
-        logError("mechanism::computeAccelerationFromTorque");
-        logPrintf("  computeSystemInverse() failed\n");
-        PRINT_MATRIX(*Ms);
-        retval = 0;
-      }
-      retval = 1;
-      *systemAcc = *Minvs * TmV;
-    }
-
-    if (!cs) {
-      cs = std::make_unique<constraintSolver>(this);
-      cs->verboseLevel = constraintVerboseLevel;
-    }
-    int temp;
-
-    // the constraint solver needs systemVel, so make sure it's updated
-    // now
-    updateSystemVelFromMech();
-
-    temp = cs->computeForces(&bconstraints, &uconstraints, TmV, appliedImpulse);
-    usedCS = 1;
-    if (!temp) {
-      logError("mechanism::computeAcclerationFromTorque");
-      logPrintf("  constraintSolver::computeForces() failed.\n");
-      logPrintf("  ignoring uconstraints.\n");
-      retval = 0;
-    }
-  }
+  retval = solveWithSticking(appliedImpulse);
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
     if (!useFeatherstone) {
@@ -1991,7 +2084,6 @@ int mechanism::computeAccelerationFromTorque(double *state, double *stateDot,
         PRINT_VECTOR(*Vs);
         VPRINT_MATRIX(*Ms, 3);
       }
-      PRINT_VECTOR(TmV);
     }
     LPRINT_VECTOR(*systemAcc);
     if (systemAcc != &acc) {
