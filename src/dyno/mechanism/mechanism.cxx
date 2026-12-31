@@ -2655,10 +2655,11 @@ int mechanism::updateMechFromSystemVel(void) {
   int retval = 1;
   int start = 0;
 
-  if (!systemVel) {
-    logWarning("mechanism::updateMechFromSystemVel");
-    logPrintf("  systemVel is NULL; allocating\n");
-    if (!allocateMatrices()) {
+  // a child may have been added since systemVel was allocated
+  if (!systemVel || systemVel->size() < offset + numDOFs) {
+    mechanism *top = this;
+    while (top->parent) top = top->parent;
+    if (!top->allocateMatrices()) {
       logError("updateMechFromSystemVel");
       logPrintf("  allocateMatrices() failed\n");
       return 0;

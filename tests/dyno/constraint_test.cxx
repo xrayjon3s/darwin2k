@@ -194,6 +194,25 @@ TEST_P(ConstraintTest, RigidClosureHoldsFarFromCenterOfMass) {
   }
 }
 
+// A constraint makes one mechanism the other one's child, so that the system's
+// vectors grow. The velocities have to be right before the next step, too.
+TEST_P(ConstraintTest, VelocitiesAfterMechanismsAreConnected) {
+  mechanism *a = AddBlock(triple(1, 1, 1), triple(0, 0, 0));
+  mechanism *b = AddBlock(triple(1, 2, 1), triple(3, 0, 0));
+  a->root->v = triple(1, 2, 3);
+  b->root->v = triple(1, 2, 3);
+  Simulate(0.1);
+  const triple va = a->root->v;
+  const triple vb = b->root->v;
+  ASSERT_TRUE(ds->addObject(std::make_unique<rigidClosure>(a->root, b->root)));
+  mechanism *top = a->parent ? b : a;
+  EXPECT_TRUE(top->updateMechFromSystemVel());
+  EXPECT_EQ(top->systemVel->size(), a->numDOFs + b->numDOFs);
+  ExpectNear(a->root->v, va);
+  ExpectNear(b->root->v, vb);
+  EXPECT_GT(abs(vb), 1);
+}
+
 // A closure turns the links back if their orientations have drifted apart.
 TEST_P(ConstraintTest, RigidClosureCorrectsRotation) {
   link *a = AddBlock(triple(1, 1, 1), triple(0, 0, 0))->root;
