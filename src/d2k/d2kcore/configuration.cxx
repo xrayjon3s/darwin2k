@@ -385,6 +385,13 @@ int configuration::init(dynamicSystem *ds) {
   }
   mech->setJointOrder(chainJoints);
 
+  if (!addDynamicJointFriction) {
+    for (i = 0; i < mech->numJoints(); i++) {
+      mech->getJoint(i)->dryFriction = 0;
+      mech->getJoint(i)->viscousFriction = 0;
+    }
+  }
+
   // build the DOF-to-joint mapping
   for (i = 0; i < mech->rootDOFs; i++) {
     dofToJoint.push_back(NULL);
@@ -1118,6 +1125,52 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
         pt->l, pl->l, pt->tool->tcpPart, nullptr));
     logPrintf("added constraint %p to payload %s, pt %p\n", pt->plConstraint,
               pl->label.c_str(), pt);
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int configuration::addPayloadDynamics(matrix &M, vector &V)
+//
+//////////////////////////////////////////////////////////////////////
+int configuration::addPayloadDynamics(matrix &M, vector &V) {
+  matrix Jp(6, mech->numDOFs);
+
+  for (int i = 0; i < numEndPoints(); i++) {
+    const endPointRec *pt = getEndPoint(i);
+    if (!pt->usePayload || !pt->plConstraint) continue;
+
+    link *l = pt->l;
+    const link *pl = pt->pl->l;
+    if (!computeJacobian(Jp, pt->c, l, l->Tinv(pl->x), 1)) return 0;
+
+    // the acceleration of the payload if the joints and the base don't
+    // accelerate; it moves as if it were a part of the link
+    triple vDot, omegaDot;
+    for (int k = 0; k < 3; k++) {
+      vDot(k) = l->vcDotS->v[k][0];
+      omegaDot(k) = l->omegaDotS->v[k][0];
+    }
+    const triple r = pl->x - l->x;
+    vDot += (omegaDot ^ r) + (l->omega ^ (l->omega ^ r));
+
+    const matrix R(pl->Q);
+    const matrix I = R * pl->Ibody * transpose(R);
+    const triple force = pl->mass * vDot - pl->getFext();
+    const triple torque =
+        I * omegaDot + (l->omega ^ (I * l->omega)) - pl->getNext();
+
+    // M += transpose(Jp)*(inertia)*Jp, and V += transpose(Jp)*(force, torque)
+    const auto Jv = d2kMath::base(Jp).topRows(3);
+    const auto Jw = d2kMath::base(Jp).bottomRows(3);
+    M += matrix(pl->mass * Jv.transpose() * Jv +
+                Jw.transpose() * d2kMath::base(I) * Jw);
+    for (int c = 0; c < mech->numDOFs; c++) {
+      for (int k = 0; k < 3; k++) {
+        V(c) += Jp(k, c) * force(k) + Jp(k + 3, c) * torque(k);
+      }
+    }
   }
   return 1;
 }

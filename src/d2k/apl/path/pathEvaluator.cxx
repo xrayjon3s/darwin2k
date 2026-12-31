@@ -219,6 +219,9 @@ int pathEvaluator::readParams(const char *filename) {
 int pathEvaluator::postComponentCreationHook(void) {
   int i;
 
+  // this finds the components that the task parameters are for
+  if (!evaluator::postComponentCreationHook()) return 0;
+
   cd = (collisionDetector *)getComponentByLabel("collisionDetector");
   if (!cd) {
     cd = getComponentByType(collisionDetector, 1);

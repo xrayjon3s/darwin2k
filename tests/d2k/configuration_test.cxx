@@ -2,6 +2,7 @@
 
 #include <collision.h>
 #include <dynoAux.h>
+#include <globals.h>
 #include <sensors.h>
 #include <svd.h>
 
@@ -157,6 +158,24 @@ void ExpectJacobianMatchesState(configuration *cfg) {
 TEST_P(ConfigurationTest, JacobianMatchesState) {
   Init();
   ExpectJacobianMatchesState(cfg.get());
+}
+
+TEST_F(D2kTest, JointsHaveNoFrictionIfTurnedOff) {
+  for (const int friction : {1, 0}) {
+    addDynamicJointFriction = friction;
+    auto cfg = ReadConfiguration(DataFile("manip.cfg.hjson"));
+    dynamicSystem ds;
+    const bool ok = cfg && cfg->init(&ds);
+    addDynamicJointFriction = 1;
+    ASSERT_TRUE(ok);
+    double sum = 0;
+    for (int i = 0; i < cfg->numJoints(); i++) {
+      sum += cfg->getJoint(i)->dryFriction(0);
+      sum += cfg->getJoint(i)->viscousFriction(0);
+    }
+    EXPECT_EQ(sum > 0, friction == 1);
+    cfg.reset();
+  }
 }
 
 // The root of a virtualBase isn't the first part, which reverses the joints

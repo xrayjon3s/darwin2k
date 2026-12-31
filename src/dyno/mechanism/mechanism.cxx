@@ -2655,10 +2655,11 @@ int mechanism::updateMechFromSystemVel(void) {
   int retval = 1;
   int start = 0;
 
-  if (!systemVel) {
-    logWarning("mechanism::updateMechFromSystemVel");
-    logPrintf("  systemVel is NULL; allocating\n");
-    if (!allocateMatrices()) {
+  // a child may have been added since systemVel was allocated
+  if (!systemVel || systemVel->size() < offset + numDOFs) {
+    mechanism *top = this;
+    while (top->parent) top = top->parent;
+    if (!top->allocateMatrices()) {
       logError("updateMechFromSystemVel");
       logPrintf("  allocateMatrices() failed\n");
       return 0;
@@ -3023,7 +3024,7 @@ int mechanism::computeBaseJacobian(const triple &worldPt, matrix &J,
       putColumnIntoJacobian(J, rowOffset, columnOffset, triple(1, 0, 0), 0);
       putColumnIntoJacobian(J, rowOffset, columnOffset + 1, triple(0, 1, 0), 0);
 
-      putColumnIntoJacobian(J, rowOffset, columnOffset + 2, vec ^ axis,
+      putColumnIntoJacobian(J, rowOffset, columnOffset + 2, axis ^ vec,
                             triple(0, 0, 1));
 
       return 1;
@@ -3035,15 +3036,15 @@ int mechanism::computeBaseJacobian(const triple &worldPt, matrix &J,
 
       axis(0) = 1;
       axis(2) = 0;
-      putColumnIntoJacobian(J, rowOffset, columnOffset + 3, vec ^ axis, axis);
+      putColumnIntoJacobian(J, rowOffset, columnOffset + 3, axis ^ vec, axis);
 
       axis(0) = 0;
       axis(1) = 1;
-      putColumnIntoJacobian(J, rowOffset, columnOffset + 4, vec ^ axis, axis);
+      putColumnIntoJacobian(J, rowOffset, columnOffset + 4, axis ^ vec, axis);
 
       axis(1) = 0;
       axis(2) = 1;
-      putColumnIntoJacobian(J, rowOffset, columnOffset + 5, vec ^ axis, axis);
+      putColumnIntoJacobian(J, rowOffset, columnOffset + 5, axis ^ vec, axis);
 
       return 1;
   }

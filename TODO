@@ -9,10 +9,9 @@ Priority:
 - the constraint solver rejects some steps ("no impulses needed", "unable to
   compute or apply impulse") if a joint rests on its limit and other constraints
   hold it, too: tests/golden/mtest/planar-pin-*
-- walkerDemo stops after the first step: ffController computes the torques as if
-  the robot didn't hold anything, but the truss in its hand weighs tons.  It
-  has to include payloads that are in the dynamicSystem, or the forces of the
-  constraints that hold them
+- with tryFeatherstone, mechanism::getDynamicEquations() returns an old M and V,
+  since evaluateEquations() doesn't compute them; sriController and
+  ffController need them
 - p/ap, p/mh, p/stacker, and src/d2k/test/demo/p/ocl still have the layout from
   before components were introduced, and need code that isn't built
 - switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an

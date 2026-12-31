@@ -34,8 +34,9 @@ rope         mtestView rope.hjson
  than it appears: in this case, the robot's base is actually free-flying, but
  the end effector has been constrained to stay in the same place.  This demo
  also includes simulation of joint limits with constraints.
- <li><u>walker</u> - A two-handed robot that should walk along a truss, but
- doesn't get further than its first step yet.
+ <li><u>walker</u> - A two-handed robot walks along a truss, turns onto
+ its other faces, and inspects a joint.  It holds the truss with one hand while
+ it moves the other; a feed-forward controller computes the torques.
  </ul>
 
 <p>

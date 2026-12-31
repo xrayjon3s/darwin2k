@@ -1339,6 +1339,18 @@ class configuration {
   /// updates mechanism position & velocity from cfg->pos and cfg->vel
   int updateMechFromState(void);
 
+  /** Adds the payloads that are attached to endpoints during dynamic
+   * simulation to the equations of motion, T = M*acc + V.  To the
+   * dynamicSystem, such a payload is a separate mechanism, held by
+   * endPointRec::plConstraint; mech->M and mech->V therefore don't include it.
+   * A controller has to, or its torques move only the robot.
+   * @param M a copy of mech->M; both must be up to date (see
+   * mechanism::getDynamicEquations())
+   * @param V a copy of mech->V
+   * @return 1, or 0 on failure
+   */
+  int addPayloadDynamics(matrix &M, vector &V);
+
   /// calls mech->setPoseFromJoints and updates endpoint info
   int updatePose(void);
 

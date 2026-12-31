@@ -168,6 +168,62 @@ TEST_P(ConstraintTest, RigidClosureConservesEnergy) {
   ExpectNear(tip->T(offset), block->root->x, 1e-5);
 }
 
+// The robot that walks on a truss holds it 18 m from its center of mass.
+TEST_P(ConstraintTest, RigidClosureHoldsFarFromCenterOfMass) {
+  for (const bool lightFirst : {true, false}) {
+    SCOPED_TRACE(lightFirst);
+    mechanism *light = AddBlock(triple(0.1, 0.2, 0.3), triple(0, 0, 0),
+                                mechanism::FREE_BASE, quaternion(), 1000);
+    mechanism *heavy = AddBlock(triple(5, 5, 5), triple(-14, 2, 11),
+                                mechanism::FREE_BASE, quaternion(), 1000);
+    link *a = light->root, *b = heavy->root;
+    ASSERT_TRUE(ds->addObject(lightFirst
+                                  ? std::make_unique<rigidClosure>(a, b)
+                                  : std::make_unique<rigidClosure>(b, a)));
+    const triple offset = b->Tinv(a->x);
+    ds->addObject(std::make_unique<genericInfluence>(
+        [](genericInfluence *, void *body) {
+          static_cast<link *>(body)->addForce(triple(30, -20, 10),
+                                              triple(20, 30, -40));
+          return 1;
+        },
+        a));
+    Simulate(1);
+    ExpectNear(b->T(offset), a->x, 1e-5);
+    ExpectNear(computeOmega(b->Q, a->Q, 1), triple(0, 0, 0), 1e-5);
+  }
+}
+
+// A constraint makes one mechanism the other one's child, so that the system's
+// vectors grow. The velocities have to be right before the next step, too.
+TEST_P(ConstraintTest, VelocitiesAfterMechanismsAreConnected) {
+  mechanism *a = AddBlock(triple(1, 1, 1), triple(0, 0, 0));
+  mechanism *b = AddBlock(triple(1, 2, 1), triple(3, 0, 0));
+  a->root->v = triple(1, 2, 3);
+  b->root->v = triple(1, 2, 3);
+  Simulate(0.1);
+  const triple va = a->root->v;
+  const triple vb = b->root->v;
+  ASSERT_TRUE(ds->addObject(std::make_unique<rigidClosure>(a->root, b->root)));
+  mechanism *top = a->parent ? b : a;
+  EXPECT_TRUE(top->updateMechFromSystemVel());
+  EXPECT_EQ(top->systemVel->size(), a->numDOFs + b->numDOFs);
+  ExpectNear(a->root->v, va);
+  ExpectNear(b->root->v, vb);
+  EXPECT_GT(abs(vb), 1);
+}
+
+// A closure turns the links back if their orientations have drifted apart.
+TEST_P(ConstraintTest, RigidClosureCorrectsRotation) {
+  link *a = AddBlock(triple(1, 1, 1), triple(0, 0, 0))->root;
+  link *b = AddBlock(triple(1, 2, 1), triple(3, 0, 0))->root;
+  ASSERT_TRUE(ds->addObject(std::make_unique<rigidClosure>(a, b)));
+  a->mech->setPoseFromJoints(AxisAngle(triple(1, 2, 3), 0.01), triple(0, 0, 0));
+  EXPECT_NEAR(abs(computeOmega(b->Q, a->Q, 1)), 0.01, 1e-6);
+  Simulate(5);
+  EXPECT_LT(abs(computeOmega(b->Q, a->Q, 1)), 1e-3);
+}
+
 // Joins the ends of an arm, so that its links form a loop.
 class LoopTest : public ConstraintTest {
  protected:

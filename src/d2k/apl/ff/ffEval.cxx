@@ -213,6 +213,8 @@ int ffEvaluator::evaluateConfiguration(void) {
 
   for (pathnum = 0; pathnum < numBasePoses; pathnum++) {
     pstart = clock();
+    // stop the robot, and the payload that it may have got since the last path
+    cfg->mech->updateSystemVelFromMech();
     *cfg->mech->systemVel = 0;
     cfg->mech->acc = 0;
     cfg->mech->updateMechFromSystemVel();
