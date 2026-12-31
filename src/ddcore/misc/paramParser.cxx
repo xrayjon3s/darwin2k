@@ -216,6 +216,15 @@ int paramParser::getInts(const char *name, std::vector<int> &val, int quiet) {
   return found;
 }
 
+int paramParser::getDoubles(const char *name, std::vector<double> &val,
+                            int quiet) {
+  const json::Reader r = d->context().optionalChild(name);
+  if (!r.exists()) return missing("getDoubles", name, quiet);
+  const int found = r.read(&val);
+  reportErrors();
+  return found;
+}
+
 int paramParser::getStrings(const char *name, std::vector<std::string> &val,
                             int quiet) {
   const json::Reader r = d->context().optionalChild(name);

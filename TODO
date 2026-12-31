@@ -12,8 +12,6 @@ Priority:
 - with tryFeatherstone, mechanism::getDynamicEquations() returns an old M and V,
   since evaluateEquations() doesn't compute them; sriController and
   ffController need them
-- p/mh still has the layout from before components were introduced.  It needs a pathEvaluator that moves the base between paths:
-  motionPlanner can plan that, but the controllers lost moveToState() in 2001.
 - the demos walker and sky only work with addJointLimitConstraints: 0; some
   joints go far past their limits
 - the robot of the sky demo only does the first of the three tubes: optimize one

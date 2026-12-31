@@ -1,0 +1,123 @@
+# A telescopic handler lifts a pallet, drives around a pillar, and puts the
+# pallet into a shelf at a height of 6 m.
+include: ["../../componentDB.hjson"]
+
+evalType: pathEvaluator
+
+# this robot can only move its fork in some of the six directions
+useSVDforSRI: true
+
+libraries: {plugins: ["path"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  verboseLevel: 1
+  smoothShading: true
+  eyePos_m: [14, -2, 9]
+  lookAt_m: [3, 2.5, 2]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 60.0
+}
+
+evaluator: {
+  useDynamicSimulation: false
+  maxRealtime_s: 60.0
+  startPaused: true
+  verboseLevel: 1
+  dt_s: 0.05
+  simTimeout_s: 100.0
+
+  gravity_m_per_s2: [0, 0, -9.8]
+}
+
+pathEvaluator: {
+  numEndPoints: 1
+  numBasePoses: 2
+  findPosesForPaths: true
+  baseFixed: false
+  baseCost: 1.0
+  chainCost: 10.0
+  simChainCost: 1.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+  originPos_m: [0.0, 0.0, 0.0]
+  originOrientation: [1.0, 0.0, 0.0, 0.0]
+
+  # look for a place for the base with the boom retracted
+  initialJointPos: [0, -2.1, -2.1, 0]
+
+  # between the paths
+  doBaseMoves: true
+  baseVel_m_per_s: 1.5
+  baseOmega_deg_per_s: 45
+}
+
+components: [
+  {
+    class: sriController
+    label: controller
+    maxDt_s: 0.02
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    ignoreLimitThresh: 0.2
+    gradientStepSize: 0.02
+    doGradientDescent: true
+    verboseLevel: 1
+  }
+  {
+    class: motionPlanner
+    center_m: [3.0, 2.0, 0.0]
+    size_m: 20.0
+    resolution_m: 0.3
+    angularResolution_deg: 12
+    obstacleFilename: p/mh/obstacles
+  }
+  {
+    class: path
+    label: lift
+
+    np: 7
+    endPtNum: 0
+    pathNum: 0
+    usePayload: true
+    # The base can't correct errors to the side between the points, so the file
+    # has a smaller tolerance for the first one.
+    useSameTol: false
+    vel_m_per_s: 0.8
+    maxAcc_m_per_s2: 2.0
+    omega_deg_per_s: 60
+    maxOmegaDot_deg_per_s2: 180
+    payloadLabel: pallet
+    payloadConnectorID: 0
+    pathFilename: p/mh/path0-0
+    alignPayload: true
+  }
+  {
+    class: path
+    label: store
+
+    np: 9
+    endPtNum: 0
+    pathNum: 1
+    usePayload: true
+    # The base can't correct errors to the side between the points, so the file
+    # has a smaller tolerance for the first one.
+    useSameTol: false
+    vel_m_per_s: 0.8
+    maxAcc_m_per_s2: 2.0
+    omega_deg_per_s: 60
+    maxOmegaDot_deg_per_s2: 180
+    payloadLabel: pallet
+    payloadConnectorID: 0
+    pathFilename: p/mh/path1-0
+    alignPayload: true
+  }
+  {
+    class: payload
+    label: pallet
+
+    geometryFilename: p/mh/pallet
+    addToDS: false
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

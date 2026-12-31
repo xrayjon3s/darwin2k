@@ -975,6 +975,15 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
   return retval;
 }
 
+void dynamicSystem::advanceTime(double dt) {
+  _currentTime += dt;
+  for (dynoTimer *timer : timers) timer->nextTime += dt;
+  if (solver) {
+    solver->currentTime = _currentTime;
+    solver->nextTimerUpdate = -1;
+  }
+}
+
 double dynamicSystem::stepForward(double dt, int *error) {
   if (!solver) {
     solver = std::make_unique<rungeKutta4>();

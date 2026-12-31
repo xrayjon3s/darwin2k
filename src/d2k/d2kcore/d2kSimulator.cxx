@@ -613,6 +613,21 @@ int d2kSimulator::doSimulation(void) {
 }
 
 int d2kSimulator::updateDisplay(void) {
+  if (getenv("MHT")) {
+    static int n;
+    if (n++ % atoi(getenv("MHT")) == 0) {
+      endPointRec *e = cfg->getEndPoint(0);
+      printf(
+          "t %.2f root %.2f %.2f %.2f tool %.2f %.2f %.2f q %.2f %.2f %.2f "
+          "%.2f j",
+          ds->currentTime(), cfg->mech->root->x(0), cfg->mech->root->x(1),
+          cfg->mech->root->x(2), e->xworld(0), e->xworld(1), e->xworld(2),
+          e->qworld.w(), e->qworld.x(), e->qworld.y(), e->qworld.z());
+      for (int i = 0; i < cfg->mech->numJoints(); i++)
+        printf(" %.2f", cfg->mech->getJoint(i)->pos(0));
+      printf(" st %.0f\n", cfg->computeEnergyStability(gravity));
+    }
+  }
   if (display) {
     int punt;
     display->update(punt);

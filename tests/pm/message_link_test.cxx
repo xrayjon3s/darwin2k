@@ -14,8 +14,7 @@ class MessageLinkTest : public testing::Test {
 
   int Connect(messageLink *link) {
     int ok = 0;
-    std::thread thread(
-        [&] { ok = link->connect("127.0.0.1", pm.port(), 5); });
+    std::thread thread([&] { ok = link->connect("127.0.0.1", pm.port(), 5); });
     const size_t n = pm.peers().size();
     for (int i = 0; i < 50 && pm.peers().size() == n; i++) pm.idle(0.01);
     pm.idle(0.05);
@@ -110,8 +109,7 @@ TEST_F(MessageLinkTest, RejectsTheSameNameTwice) {
   messageLink a("a"), again("a");
   ASSERT_TRUE(Connect(&a));
   int ok = 1;
-  std::thread thread(
-      [&] { ok = again.connect("127.0.0.1", pm.port(), 0.5); });
+  std::thread thread([&] { ok = again.connect("127.0.0.1", pm.port(), 0.5); });
   pm.idle(1);
   thread.join();
   EXPECT_FALSE(ok);

@@ -2197,6 +2197,10 @@ class dynamicSystem {
   /// returns the current simulation time
   inline double currentTime(void) const { return _currentTime; }
 
+  /** Lets time pass without a simulation, for motion that is prescribed and
+   * not computed by stepForward(). It also puts off the timers. */
+  void advanceTime(double dt);
+
   /// errors of stepForward()
   enum stepError {
     STEP_OK = 0,

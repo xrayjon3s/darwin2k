@@ -56,7 +56,10 @@ class genericPath;
 #endif
 
 class collisionDetector;
+class motionPlanner;
 class sriController;
+class stabilityMetric;
+
 // FINISH
 /** evaluator for tasks consisting of a series of cartesian-space
  * end-effector trajectories.
@@ -74,10 +77,17 @@ class pathEvaluator : public evaluator {
  public:
   collisionDetector *cd;
   sriController *ctrl;
+  motionPlanner *mp;
 
   int numBasePoses;
   int numEndPoints;
+  /** whether the base drives from the end of each path to the start of the
+   * next one, on a way that the motionPlanner finds; otherwise, the robot jumps
+   * there. The joints move to their next position at the same time. This motion
+   * is always kinematic, even in a dynamic simulation. */
   int doBaseMoves;
+  /// speeds of the base for doBaseMoves
+  double baseVel, baseOmega;
 
   // fields for finding base poses
   int baseFixed;
@@ -89,6 +99,10 @@ class pathEvaluator : public evaluator {
   double orientationThresh[3];
   triple origin;
   quaternion originOrientation;
+  /** where the joints are when the search for the base poses starts, in radians
+   * or meters. Optional: some robots are singular in the middle of their
+   * joints' ranges. */
+  std::vector<double> initialJointPos;
 
   // the state of the mechanism and the kinematic state of the base for each
   // base pose
@@ -115,6 +129,10 @@ class pathEvaluator : public evaluator {
   // class-specific functions
   ////////////////////////////////////////
   int findBasePoses(void);
+
+  /** Drives to the start of a path. Returns 0 if there is no way, or if the
+   * robot tips over or runs out of time. */
+  int moveBase(int nextPath, stabilityMetric *sm);
 
   ////////////////////////////////////////
   // convenience functions

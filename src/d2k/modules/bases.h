@@ -216,6 +216,8 @@ class mechanumBase : public offroadChassis {
   virtual double maneuverRadius(void) const { return 0; }
   virtual int computeCommands(void);
 
+  virtual int computeJacobian(matrix &Jp, link *endLink, const triple &worldPt,
+                              int includeRotations = 1);
   virtual int integrateCommand(double *cmd, double *state, double *newState);
 };
 

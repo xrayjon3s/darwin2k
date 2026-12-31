@@ -239,6 +239,34 @@ void baseModule::computeControlPoints(void) {
   }
 }
 
+int baseModule::computeDrivingJacobian(matrix &Jp, const triple &pt,
+                                       bool sideways, bool turning) {
+  const link *root = cfg->mech->root;
+  const triple across = root->r * triple(1, 0, 0);
+  const triple ahead = root->r * triple(0, 1, 0);
+  const triple up = root->r * triple(0, 0, 1);
+  const triple arm = pt - root->x;
+  const triple zero(0, 0, 0);
+
+  if (baseType != FREE_BASE) {
+    logError("baseModule::computeDrivingJacobian");
+    logPrintf("  only implemented for free bases\n");
+    return 0;
+  }
+
+  // The base has all six degrees of freedom, so project its velocity onto what
+  // it can do.
+  for (int i = 0; i < 3; i++) {
+    triple v = ahead(i) * ahead;
+    if (sideways) v += across(i) * across;
+    putColumnIntoJacobian(Jp, 0, i, v, zero);
+
+    const triple omega = turning ? up(i) * up : zero;
+    putColumnIntoJacobian(Jp, 0, i + 3, omega ^ arm, omega);
+  }
+  return 1;
+}
+
 int baseModule::getKinematicState(double *state) const {
   link *root = cfg->mech->root;
   triple v = computeOmega(0, root->Q, 1);

@@ -1,0 +1,13 @@
+populationManager: {
+  selectionMode: req
+
+  evalType: pathEvaluator
+  evalParamFile: p/mh/mhEval.hjson
+}
+
+metrics: [
+  {name: "pathCompletionMetric", mode: "MIN", min: 0.0, max: 1.0, scale: 0.1}
+  {name: "positionErrorMetric", mode: "MAX", min: 0.003, max: 0.5, afdi: 0.01}
+  {name: "stabilityMetric", mode: "MIN", min: 0.0, max: 5000.0, scale: 500.0}
+  {name: "timeMetric", mode: "MAX", min: 0.0, max: 100.0, afdi: 5.0}
+]

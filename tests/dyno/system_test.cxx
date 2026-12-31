@@ -30,6 +30,20 @@ TEST_F(SystemTest, TimersFirePeriodically) {
   EXPECT_EQ(few_calls.times.size(), 3u);
 }
 
+TEST_F(SystemTest, AdvancedTimePutsOffTimers) {
+  AddBlock(triple(1, 1, 1), triple(0, 0, 0));
+  Calls calls;
+  ds->addObject(std::make_unique<dynoTimer>(RecordTime, 0.1, &calls));
+  Simulate(0.25);
+  ds->advanceTime(5);
+  EXPECT_NEAR(ds->currentTime(), 5.25, 1e-9);
+  EXPECT_EQ(calls.times.size(), 3u);
+  Simulate(0.1);
+  EXPECT_NEAR(ds->currentTime(), 5.35, 1e-9);
+  ASSERT_EQ(calls.times.size(), 4u);
+  EXPECT_NEAR(calls.times[3], 5.3, 2.1e-3);
+}
+
 TEST_F(SystemTest, InactiveInfluenceDoesNotAct) {
   mechanism *m = AddBlock(triple(1, 1, 1), triple(0, 0, 0));
   uniformField *field =

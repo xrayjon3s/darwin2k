@@ -64,8 +64,8 @@ struct addressList {
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = flags;
-    error = getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints,
-                        &first);
+    error =
+        getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &first);
   }
   ~addressList(void) {
     if (first) freeaddrinfo(first);

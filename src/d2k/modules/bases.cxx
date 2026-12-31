@@ -393,39 +393,10 @@ int offroadChassis::createGeometry(handedness which) {
   return (error == 0);
 }
 
-int offroadChassis::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
-                                    int includeRotations) {
-#if 0	
-  // FINISH - computeJacobian - use joint stuffs
-  if (useFullMotion()) {
-    baseModule::computeJacobian(Jp, endLink, pt, includeRotations);
-    return 1;
-  }
-
-  triple v, axis, zero(0, 0, 0);
-
-  if (!J) allocateJacobian();
-
-  if (!endLink) endLink = mech->root;
-
-  axis = mech->root->r*triple(0, 1.0/cost, 0);
-
-  // under Jacobian control the steering angle is zero
-  if (includeRotations) {
-    putColumnIntoJacobian(Jp, 0, 0, axis, zero);
-    putColumnIntoJacobian(Jp, 0, 1, zero, zero);
-    if (Jp.ncols() == 3) {
-      putColumnIntoJacobian(Jp, 0, 2, zero, zero);
-    }
-  } else {
-    putColumnIntoJacobian(Jp, 0, 0, axis);
-    putColumnIntoJacobian(Jp, 0, 1, zero);
-    if (Jp.ncols() == 3) {
-      putColumnIntoJacobian(Jp, 0, 2, zero);
-    }
-  }
-#endif
-  return 1;
+int offroadChassis::computeJacobian(matrix &Jp, link *, const triple &pt, int) {
+  // With all wheels straight, it can only drive forward and backward.
+  const bool any = useFullMotion();
+  return computeDrivingJacobian(Jp, pt, any, any);
 }
 
 int offroadChassis::computeCommands(void) {
@@ -582,6 +553,10 @@ int offroadChassis4WS::integrateCommand(double *cmd, double *state,
   newState[1] = refPtWorld(1) - disp(1);
 
   return 1;
+}
+
+int mechanumBase::computeJacobian(matrix &Jp, link *, const triple &pt, int) {
+  return computeDrivingJacobian(Jp, pt, true, true);
 }
 
 int mechanumBase::computeCommands(void) {
