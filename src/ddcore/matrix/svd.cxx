@@ -19,7 +19,7 @@ typedef vector::Base Vector;
 
 // Singular values up to this are treated as zero. It is not relative to the
 // largest one.
-double minSV = 1e-12;
+static thread_local double minSV = 1e-12;
 
 // The indices from 0 to size - 1 without those that are unused.
 std::vector<int> usedIndices(int size, const int *unused) {

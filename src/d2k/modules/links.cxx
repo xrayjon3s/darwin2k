@@ -52,7 +52,7 @@ DEFINE_CLASS_ID(elbowLink2);
 DEFINE_CLASS_ID(rockerTube);
 DEFINE_CLASS_ID(genericLink);
 
-extern int lowDetailTubeNumSides;
+extern thread_local int lowDetailTubeNumSides;
 
 int virtualLink::createGeometry(handedness which) {
   connector *c;

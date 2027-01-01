@@ -47,7 +47,7 @@ static char rapidtag_data[] = "RAPIDTAG  file: " __FILE__ "    date: " __DATE__ 
 // to silence the compiler's complaints about unreferenced identifiers.
 static void r1(char *f){  r1(f);  r1(rapidtag_data);  r1(rapid_version);}
 
-extern int RAPID_initialized;
+extern thread_local int RAPID_initialized;
 void RAPID_initialize();
 
 #include "RAPID.h"
@@ -55,19 +55,19 @@ void RAPID_initialize();
 #include "overlap.h"
 #include "obb.h"
 
-double RAPID_mR[3][3];
-double RAPID_mT[3];
-double RAPID_ms;
+thread_local double RAPID_mR[3][3];
+thread_local double RAPID_mT[3];
+thread_local double RAPID_ms;
 
 
-int RAPID_first_contact;
+thread_local int RAPID_first_contact;
 
-int RAPID_num_box_tests;
-int RAPID_num_tri_tests;
-int RAPID_num_contacts;
+thread_local int RAPID_num_box_tests;
+thread_local int RAPID_num_tri_tests;
+thread_local int RAPID_num_contacts;
 
-int RAPID_num_cols_alloced = 0;
-collision_pair *RAPID_contact = 0;
+thread_local int RAPID_num_cols_alloced = 0;
+thread_local collision_pair *RAPID_contact = 0;
 
 int add_collision(int id1, int id2);
 

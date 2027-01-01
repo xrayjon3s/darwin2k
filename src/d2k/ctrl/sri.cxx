@@ -58,7 +58,7 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
   int rank;
 
   double omega = 0, lambda;
-  static vector dq;
+  vector dq;
 
   if (dq.size() != J->ncols()) dq.resize(J->ncols());
 

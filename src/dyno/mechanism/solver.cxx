@@ -44,8 +44,8 @@ DEFINE_CLASS_ID(euler);
 DEFINE_CLASS_ID(midpoint);
 DEFINE_CLASS_ID(rungeKutta4);
 
-int USE_OLD_DERIV = 1;
-int USE_VEL_ERROR = 0;
+thread_local int USE_OLD_DERIV = 1;
+thread_local int USE_VEL_ERROR = 0;
 
 //////////////////////////////////////////////////////////////////////
 //

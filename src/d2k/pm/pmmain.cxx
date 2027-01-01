@@ -667,7 +667,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 
   logPrintf("Done.\n");
   logPrintf("Individuals: %d\n", obj->currentIndividual);
-  logPrintf("time: %d secs\n", getSecs());
+  logPrintf("time: %.0f secs\n", getSecs());
 
   writeFitness(obj);
   writeScatterPlots(obj);

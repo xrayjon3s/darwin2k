@@ -1,6 +1,7 @@
 #define D2K_INTERNAL
 
 #include <systemIncs.h>
+#include <ddRandom.h>
 #include <dynoGlobals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
@@ -15,7 +16,7 @@ int bkpt = -1;
 // add a random matrix slice to both mResult and smResult and check equality
 int addTest(sparseColMatrix &smResult, matrix &mResult) {
   matrix m(6, BLOCK_SIZE);
-  int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
+  int col = BLOCK_SIZE * (randomInteger() % MAXBLOCK);
   int i, j, k;
 
   sparseColMatrix smTemp;
@@ -26,7 +27,7 @@ int addTest(sparseColMatrix &smResult, matrix &mResult) {
     temp2 = 0;
     for (j = 0; j < 6; j++) {
       for (i = 0; i < BLOCK_SIZE; i++) {
-        m(j, i) = (lrand48() % 21) - 10;
+        m(j, i) = (randomInteger() % 21) - 10;
       }
     }
 
@@ -69,12 +70,12 @@ int addTest(sparseColMatrix &smResult, matrix &mResult) {
 // multiply both mResult and smResult by a random matrix and check equality
 int multTest(sparseColMatrix &sm, matrix &mm) {
   matrix m(6, 6);
-  int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
+  int col = BLOCK_SIZE * (randomInteger() % MAXBLOCK);
   int i, j;
 
   for (j = 0; j < 6; j++) {
     for (i = 0; i < 6; i++) {
-      m(j, i) = ((lrand48() % 5) - 2) / 2.0;
+      m(j, i) = ((randomInteger() % 5) - 2) / 2.0;
     }
   }
 
@@ -101,7 +102,7 @@ int multTest(sparseColMatrix &sm, matrix &mm) {
 
 int accumTest(sparseColMatrix &smResult, matrix &mResult) {
   matrix m(6, BLOCK_SIZE);
-  int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
+  int col = BLOCK_SIZE * (randomInteger() % MAXBLOCK);
   int i, j, k;
 
   sparseColMatrix smTemp;
@@ -112,7 +113,7 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
     temp2 = 0;
     for (j = 0; j < 6; j++) {
       for (i = 0; i < BLOCK_SIZE; i++) {
-        m(j, i) = (lrand48() % 21) - 10;
+        m(j, i) = (randomInteger() % 21) - 10;
       }
     }
 
@@ -142,7 +143,7 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
 
   for (j = 0; j < 6; j++) {
     for (i = 0; i < 6; i++) {
-      m2(j, i) = ((lrand48() % 5) - 2) / 2.0;
+      m2(j, i) = ((randomInteger() % 5) - 2) / 2.0;
     }
   }
 
@@ -171,7 +172,7 @@ int main(int argc, char *argv[]) {
     bkpt = atoi(argv[1]);
   }
 
-  srand48(0xC0FFEE);
+  seedRandom(0xC0FFEE);
 
   for (i = 0; i < 100; i++) {
     if (i == bkpt) {

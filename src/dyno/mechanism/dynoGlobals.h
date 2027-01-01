@@ -7,17 +7,17 @@
 #include <darwin2k/paramParser.h>
 #endif
 
-extern int mechVerboseLevel;
-extern int dynamicVerboseLevel;     // dynamic equations
-extern int constraintVerboseLevel;  // constraints
-extern int svalVerboseLevel;
-extern int solverVerboseLevel;
-extern int dsVerboseLevel;  // for dynamicSystems
-extern int collisionVerboseLevel;
-extern double dynoJointVelTol;
-extern int useFeatherstone;
-extern int useFeatherstoneConstraints;
-extern int featherstoneBreakpoint;
+extern thread_local int mechVerboseLevel;
+extern thread_local int dynamicVerboseLevel;     // dynamic equations
+extern thread_local int constraintVerboseLevel;  // constraints
+extern thread_local int svalVerboseLevel;
+extern thread_local int solverVerboseLevel;
+extern thread_local int dsVerboseLevel;  // for dynamicSystems
+extern thread_local int collisionVerboseLevel;
+extern thread_local double dynoJointVelTol;
+extern thread_local int useFeatherstone;
+extern thread_local int useFeatherstoneConstraints;
+extern thread_local int featherstoneBreakpoint;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -26,31 +26,31 @@ extern int featherstoneBreakpoint;
 // number.  A value < 0 disables a breakpoint.
 //
 //////////////////////////////////////////////////////////////////////
-extern int constraintDebugCount;
-extern int constraintBreakpoint;
+extern thread_local int constraintDebugCount;
+extern thread_local int constraintBreakpoint;
 
-extern int intersectVerboseLevel;
-extern int patchVerboseLevel;
-extern int patchDebugCount;
-extern int patchBreakpoint;
-extern int patchWriteFiles;
-extern int patchAverageNormals;
+extern thread_local int intersectVerboseLevel;
+extern thread_local int patchVerboseLevel;
+extern thread_local int patchDebugCount;
+extern thread_local int patchBreakpoint;
+extern thread_local int patchWriteFiles;
+extern thread_local int patchAverageNormals;
 
 // constraints
-extern int constraintUseCorrections;
-extern int constraintApplyImpulses;
-extern int constraintComputeForces;
-extern int constraintUseIter;
+extern thread_local int constraintUseCorrections;
+extern thread_local int constraintApplyImpulses;
+extern thread_local int constraintComputeForces;
+extern thread_local int constraintUseIter;
 
 // the next three variables are handy for creating images showing
 // how modules, parts, and links fit together, as they add extra
 // distance between the indicated types of connections.  Values <= 0
 // are not used.
-extern double MECHpartConnectionDist;
-extern double MECHmoduleConnectionDist;
-extern double MECHjointConnectionDist;
+extern thread_local double MECHpartConnectionDist;
+extern thread_local double MECHmoduleConnectionDist;
+extern thread_local double MECHjointConnectionDist;
 
-extern int addDisplayPolys;
+extern thread_local int addDisplayPolys;
 
 int parseGlobals(paramParser *p);
 

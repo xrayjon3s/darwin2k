@@ -5,6 +5,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -77,6 +78,24 @@ TEST(CopyStringTest, CopiesOrReturnsNull) {
   EXPECT_STREQ(copy, "text");
   delete[] copy;
   EXPECT_EQ(copyString(NULL), nullptr);
+}
+
+TEST(LogTest, ThreadsHaveTheirOwnFiles) {
+  const std::string name = ::testing::TempDir() + "d2k_thread_log_test.txt";
+  ::testing::internal::CaptureStdout();
+  std::thread([&] {
+    ASSERT_TRUE(openThreadLogFile(name.c_str()));
+    logPrintf("thread\n");
+    closeLogFile();
+  }).join();
+  logPrintf("main\n");
+  EXPECT_EQ(::testing::internal::GetCapturedStdout(), "main\n");
+  std::ifstream file(name);
+  std::string line;
+  EXPECT_TRUE(std::getline(file, line));
+  EXPECT_EQ(line, "thread");
+  EXPECT_FALSE(std::getline(file, line));
+  remove(name.c_str());
 }
 
 }  // namespace

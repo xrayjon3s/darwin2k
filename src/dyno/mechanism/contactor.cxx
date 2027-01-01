@@ -628,7 +628,7 @@ int dynoContactor::breakContact(int i) {
 //######################################################################
 
 int dynoContactor::findExistingContact(dynoContact *dc) {
-  static std::vector<dynoContact *> matches;
+  static thread_local std::vector<dynoContact *> matches;
   dynoContact *oldc;
   int i;
 

@@ -44,21 +44,21 @@
 // Global variables
 //
 //////////////////////////////////////////////////////////////////////
-int gldispVerboseLevel = SO_WARNINGS;
-int synIvDispVerboseLevel = SO_WARNINGS;
-int cfgVerboseLevel = SO_WARNINGS;
-int moduleVerboseLevel = SO_WARNINGS;
-int componentVerboseLevel = SO_WARNINGS;
-int metricVerboseLevel = SO_WARNINGS;
+thread_local int gldispVerboseLevel = SO_WARNINGS;
+thread_local int synIvDispVerboseLevel = SO_WARNINGS;
+thread_local int cfgVerboseLevel = SO_WARNINGS;
+thread_local int moduleVerboseLevel = SO_WARNINGS;
+thread_local int componentVerboseLevel = SO_WARNINGS;
+thread_local int metricVerboseLevel = SO_WARNINGS;
 
-double simTime = 0.0;
-int preventInitialPose = 0;
-double jointGlobalVtol = 1e-3;  // 1 mrad/s or 1mm/s
-int addDynamicJointFriction = 1;
-int addStaticJointFriction = 1;
-int addJointLimitConstraints = 0;
-int useKinematicFriction = 0;
-int useSVDforSRI = 0;
+thread_local double simTime = 0.0;
+thread_local int preventInitialPose = 0;
+thread_local double jointGlobalVtol = 1e-3;  // 1 mrad/s or 1mm/s
+thread_local int addDynamicJointFriction = 1;
+thread_local int addStaticJointFriction = 1;
+thread_local int addJointLimitConstraints = 0;
+thread_local int useKinematicFriction = 0;
+thread_local int useSVDforSRI = 0;
 
 // display
 

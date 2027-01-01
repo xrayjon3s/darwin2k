@@ -41,7 +41,7 @@
 
 #define DEFAULT(color) (color ? color : G_BLUE2)
 
-int lowDetailTubeNumSides = 8;
+thread_local int lowDetailTubeNumSides = 8;
 
 const float *gcolorTab[] = {
     G_WHITE,   G_BLACK,   G_GREY1,   G_GREY2,   G_BLUE1,   G_BLUE2,

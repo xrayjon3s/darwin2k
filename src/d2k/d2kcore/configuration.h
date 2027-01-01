@@ -303,7 +303,7 @@ class module : public synObject {
   DECLARE_PARENT_CLASS(synObject);
 
   /// a counter used to give each module a unique identifier
-  static int currentID;
+  static thread_local int currentID;
 
   /// the rotation applied to a connector when connecting two modules
   static const tmatrix connectionRotation;
@@ -1136,7 +1136,7 @@ class configuration {
   motionMode mode;
 
  public:
-  static int verboseLevel;
+  static thread_local int verboseLevel;
 
   /// an identifier
   int id;

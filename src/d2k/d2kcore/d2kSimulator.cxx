@@ -79,8 +79,9 @@
 #include <paramParser.h>
 #include <cfgComponent.h>
 #include <simUpdateHook.h>
+#include <ddRandom.h>
 
-paramParser theSimParser;
+thread_local paramParser theSimParser;
 
 DEFINE_CLASS_ID(d2kSimulator);
 DEFINE_CLASS_ID(simUpdateHook);
@@ -158,7 +159,7 @@ int d2kSimulator::readParams(const char *filename) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("random seed: %d\n", randomSeed);
     }
-    srand48(randomSeed);
+    seedRandom(randomSeed);
   }
 
   theSimParser.getInt("bombOnError", bombFlag, 1);

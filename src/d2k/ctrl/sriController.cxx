@@ -437,8 +437,6 @@ int sriController::computeAccelerationCommand(double currentTime) {
   return 1;
 }
 
-double breakTime = 1e6;
-
 void sriController::composeProjectionMatrix() {
   int i, j, k;
   int offset;

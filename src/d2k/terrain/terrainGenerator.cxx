@@ -31,6 +31,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
+#include <ddRandom.h>
 #include <dyno.h>
 #include <dynoGeometry.h>
 #include <configuration.h>
@@ -270,7 +271,7 @@ std::unique_ptr<mpoly> terrainGenerator::generateRandomTerrain(int nsamp,
       double y = yi * ys;
       double z = 0;
       for (int i = 0; i < nsamp; i++) {
-        z += drand48();
+        z += randomDouble();
       }
       z = maxz * pow((z / nsamp), exponent);
       if (y <= blendDist) {
@@ -329,7 +330,8 @@ std::unique_ptr<mpoly> terrainGenerator::generateRock(int isEllipsoidal,
     scale = scale * matrix(Qrot);
 
     if (randomOrientation) {
-      quaternion Qrot2(drand48(), drand48(), drand48(), drand48());
+      quaternion Qrot2(randomDouble(), randomDouble(), randomDouble(),
+                       randomDouble());
       Qrot2.normalize();
       scale = matrix(Qrot2) * scale;
     }
@@ -362,7 +364,7 @@ terrainGenerator::createRocksFromDistribution(double coverage, double a2,
 
   if (seed > 0) {
     logPrintf("terrainGenerating: setting seed to %d\n", seed);
-    srand48(seed);
+    seedRandom(seed);
   }
 
   // compute N0, the expected areal density of rocks w/ diameter dmin
@@ -372,24 +374,24 @@ terrainGenerator::createRocksFromDistribution(double coverage, double a2,
 
   while (areaCovered < A) {
     // compute a candidate diameter
-    double d = drand48() * (dmax - dmin) + dmin;
+    double d = randomDouble() * (dmax - dmin) + dmin;
 
-    double k = drand48() * N0;
+    double k = randomDouble() * N0;
 
     // compute the probability of generating a rock of diameter d
     double pd = k1 * k2 * exp(-k2 * d);
     if (k <= pd) {
-      double xsize = d * (drand48() * 0.5 + 0.75);
-      double ysize = d * (drand48() * 0.5 + 0.75);
-      double zsize = d * (drand48() * 0.5 + 0.75);
+      double xsize = d * (randomDouble() * 0.5 + 0.75);
+      double ysize = d * (randomDouble() * 0.5 + 0.75);
+      double zsize = d * (randomDouble() * 0.5 + 0.75);
 
       double minDim = xsize;
       if (ysize < minDim) minDim = ysize;
       if (zsize < minDim) minDim = zsize;
 
-      double xc = drand48() * xs;
-      double yc = drand48() * ys;
-      double zc = drand48() * (minDim / 4) + minDim / 4;
+      double xc = randomDouble() * xs;
+      double yc = randomDouble() * ys;
+      double zc = randomDouble() * (minDim / 4) + minDim / 4;
 
       int detailLevel = 2;
       if (minDim <= 1.5) detailLevel = 1;

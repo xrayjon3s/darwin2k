@@ -31,6 +31,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
+#include <ddRandom.h>
 
 #include <df.h>
 #include <log.h>
@@ -368,9 +369,9 @@ mdfRandom::mdfRandom(std::vector<double *> *P) {
 }
 
 int mdfRandom::eval(void) {
-  if (!p) return lrand48() % dfStatement::nmetrics;
+  if (!p) return randomInteger() % dfStatement::nmetrics;
 
-  double r = drand48();
+  double r = randomDouble();
   double sum = 0.0;
 
   for (int i = 0; i < isize(*p); i++) {
@@ -384,7 +385,7 @@ int mdfVariableRandom::eval(void) {
   if (!mdfWeightAssignment::weightsInitialized) {
     logError("mdfVariableRandome");
     logPrintf("  weights not set; returning random metric.\n");
-    return lrand48() % dfStatement::nmetrics;
+    return randomInteger() % dfStatement::nmetrics;
   }
 
   double total = 0;
@@ -393,7 +394,7 @@ int mdfVariableRandom::eval(void) {
     total += mdfWeightAssignment::weights[i];
   }
 
-  double r = drand48() * total;
+  double r = randomDouble() * total;
   double sum = 0.0;
   int retval = dfStatement::nmetrics - 1;
 

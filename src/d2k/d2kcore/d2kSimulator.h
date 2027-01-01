@@ -73,7 +73,7 @@ class d2kSimulator;
 class synDisplay;
 class uniformField;
 
-extern paramParser theSimParser;
+extern thread_local paramParser theSimParser;
 
 /* @name d2kSimulator.h - Class definitions for d2kSimulator base class.
  * @doc This header file (src/d2k/eval/d2kSimulator.h) contains the definition
@@ -341,7 +341,7 @@ class d2kSimulator : public synObject {
 };
 
 int initializeSimDB(void);
-extern synDisplay *theSynDisplay;
+extern thread_local synDisplay *theSynDisplay;
 extern synDisplay *createSynDisplay(d2kSimulator *sim);
 
 #endif /* INCd2kSimulator_h */

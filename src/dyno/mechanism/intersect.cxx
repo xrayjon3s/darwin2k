@@ -520,7 +520,7 @@ int writeIntersections(FILE *outfile, std::vector<iTri *> *triangles,
                        const std::vector<intersectionList> *triIlist) {
   int myFile = 0;
   char str[200];
-  static int fileIdx = 0;
+  static thread_local int fileIdx = 0;
 
   if (!outfile) {
     sprintf(str, "tint%d.iv", fileIdx++);

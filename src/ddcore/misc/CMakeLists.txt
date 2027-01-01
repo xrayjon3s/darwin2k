@@ -1,11 +1,13 @@
 d2k_add_library(ddmisc
   SOURCES
+    ddRandom.cxx
     ddglobals.cxx
     images.cxx
     log.cxx
     paramParser.cxx
   HEADERS
     containers.h
+    ddRandom.h
     ddglobals.h
     images.h
     log.h

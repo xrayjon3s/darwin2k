@@ -297,7 +297,7 @@ double linkForceContext::findMaxForce(double d1, double d2, const triple &dir,
   return findParabolaMax(d1, d2, f1, f2, df1, df2, max);
 }
 
-static matrix3 P;
+static thread_local matrix3 P;
 
 double linkForceContext::findMaxShearForce(double d1, double d2, triple &max) {
   triple fv1, dfv1, fv2, dfv2;

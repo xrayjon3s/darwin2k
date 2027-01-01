@@ -52,7 +52,7 @@ static void r1(char *f){  r1(f);  r1(rapidtag_data);  r1(rapid_version);}
 #include "overlap.h"
 #include "obb.h"
 
-extern int RAPID_initialized;
+extern thread_local int RAPID_initialized;
 void RAPID_initialize();
 
 RAPID_model::RAPID_model() 
@@ -79,7 +79,7 @@ RAPID_model::~RAPID_model()
   delete [] tris;
 }
 
-int RAPID_initialized = 0;
+thread_local int RAPID_initialized = 0;
 
 void
 RAPID_initialize()
