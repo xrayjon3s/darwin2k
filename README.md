@@ -100,6 +100,18 @@ export D2K_MODULE_DIR=/path/to/darwin2k/build/default/plugins
 
 `scripts/clang-format.sh` formats the sources (Google style).
 
+## Scripts and agents
+
+The program d2k checks, simulates, and evaluates robots, and answers with JSON:
+
+```sh
+d2k check robot.cfg.hjson --params simulation.hjson
+d2k evaluate pm.hjson simulation.hjson robot.cfg.hjson
+```
+
+`python/darwin2k.py` does the same from Python.  [docs/agents.md](docs/agents.md)
+describes both.
+
 ## Optimization with several threads or computers
 
 pmStandalone does everything in one process.  With -j, it evaluates several

@@ -169,6 +169,10 @@ class evaluator : public d2kSimulator {
   static std::unique_ptr<evaluator> createEvaluatorFromFile(
       const char *evFilename);
 
+  /** Reads metricSpec from a parameter file of the population manager. Call
+   * createMetricsFromSpecs() afterwards. */
+  int readMetricSpecs(const char *pmFilename);
+
   int createMetricsFromSpecs(void);
 
   /// returns the i'th metric

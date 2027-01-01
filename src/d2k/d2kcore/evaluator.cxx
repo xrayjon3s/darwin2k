@@ -196,6 +196,35 @@ int evaluator::postCfgInitHook(void) {
   return retval;
 }
 
+int evaluator::readMetricSpecs(const char *pmFilename) {
+  metricSpec.numMetrics = 0;
+  paramParser parser;
+  if (!d2kParseFile(&parser, pmFilename)) {
+    logError("evaluator::readMetricSpecs");
+    logPrintf("  couldn't parse PM parameter file %s\n", pmFilename);
+    return 0;
+  }
+  parser.pushContext("populationManager");
+  const int numMetrics = parser.numElements("metrics", "numMetrics");
+  if (numMetrics > metricSpecifierList::MAX) {
+    logError("evaluator::readMetricSpecs");
+    logPrintf("  %s has %d metrics, but at most %d work\n", pmFilename,
+              numMetrics, metricSpecifierList::MAX);
+    return 0;
+  }
+  for (int i = 0; i < numMetrics; i++) {
+    parser.pushElement("metrics", i);
+    if (!metricSpec.specs[i].readParams(&parser)) {
+      logError("evaluator::readMetricSpecs");
+      logPrintf("  error in metric %d of %s\n", i, pmFilename);
+      return 0;
+    }
+    parser.popContext();
+  }
+  metricSpec.numMetrics = numMetrics;
+  return 1;
+}
+
 int evaluator::createMetricsFromSpecs(void) {
   for (int i = 0; i < metricSpec.numMetrics; i++) {
     // see if metric has already been created
