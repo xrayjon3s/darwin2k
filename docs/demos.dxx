@@ -18,6 +18,7 @@ dual         d2kSimView rocker-dual.hjson rocker.cfg.hjson rockerBogie2.cfg.hjso
 walker       evStandaloneView p/walker/walkerPM.hjson walker.hjson walker2.cfg.hjson
 antenna      evStandaloneView p/ap/apPM.hjson p/ap/apEval.hjson p/ap/rover.cfg.hjson
 stacker      evStandaloneView p/stacker/stackerPM.hjson p/stacker/stackerEval.hjson p/stacker/gantry.cfg.hjson
+handler      evStandaloneView p/mh/mhPM.hjson p/mh/mhEval.hjson p/mh/handler.cfg.hjson
 sky          evStandaloneView p/sky/skyPM.hjson p/sky/skyEval.hjson p/sky/sky.cfg.hjson
 tether       d2kSimView ttest.hjson tether.cfg.hjson
 hair         mtestView hair.hjson
@@ -45,6 +46,9 @@ rope         mtestView rope.hjson
  its antenna at two targets.
  <li><u>stacker</u> - A gantry moves carriers between a platform and the
  corners of a rack.
+ <li><u>handler</u> - A telescopic handler lifts a pallet, drives around a
+ pillar, and puts the pallet into a shelf at a height of 6 m.  A motion planner
+ finds the way of the base.
  <li><u>sky</u> - A robot with three hands takes a tube, and carries it along a
  structure while it walks on that.  This robot only does the first of the three
  tubes of the task.

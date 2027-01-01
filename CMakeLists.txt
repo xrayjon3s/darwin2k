@@ -47,8 +47,6 @@ endif()
 add_compile_options(-ffp-contract=off)
 
 option(D2K_WITH_VIEWER "Build the displays that use GLFW and Dear ImGui" OFF)
-option(D2K_WITH_RTC
-  "Build the distributed evaluator and population manager (needs RTC)" OFF)
 
 include(CTest)
 include(GNUInstallDirs)
@@ -60,9 +58,6 @@ find_package(BISON 3.0 REQUIRED)
 find_package(FLEX REQUIRED)
 if(D2K_WITH_VIEWER)
   include(ViewerDependencies)
-endif()
-if(D2K_WITH_RTC)
-  find_package(RTC REQUIRED)
 endif()
 
 # Plugins are looked up here at run time unless D2K_MODULE_DIR is set in the

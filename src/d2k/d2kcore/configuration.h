@@ -689,6 +689,13 @@ class baseModule : public dofModule {
   /// computes a jacobian matrix for the base.
   virtual int computeJacobian(matrix &J, link *endLink, const triple &worldPt,
                               int includeRotations = 1);
+
+  /** Computes a jacobian for a base that drives on the ground, whose normal is
+   * the base's z axis.  Its x axis points sideways, and y forward.
+   * @param sideways  whether it can move sideways
+   * @param turning  whether it can turn on the spot */
+  int computeDrivingJacobian(matrix &J, const triple &worldPt, bool sideways,
+                             bool turning);
   //@}
 };
 

@@ -81,6 +81,9 @@ class paramParser {
   /// Gets an array of integers
   int getInts(const char *name, std::vector<int> &val, int quiet = 0);
 
+  /// Gets an array of numbers without a unit
+  int getDoubles(const char *name, std::vector<double> &val, int quiet = 0);
+
   /// Gets an array of strings
   int getStrings(const char *name, std::vector<std::string> &val,
                  int quiet = 0);

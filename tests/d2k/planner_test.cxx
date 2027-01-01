@@ -143,6 +143,46 @@ TEST_P(PlannerBaseTest, CommandsAreFilledWithZeros) {
   }
 }
 
+// It moves like a free body, but only in the directions that the wheels allow.
+TEST_P(PlannerBaseTest, JacobianHasOnlyPossibleMotions) {
+  const double state[3] = {1, 2, 0.7};
+  planner.setState(state);
+  link *root = cfg->mech->root;
+  baseModule *base = (baseModule *)cfg->base;
+  const triple pt = root->x + triple(1, 2, 3);
+  const triple ahead(-sin(0.7), cos(0.7), 0), across(cos(0.7), sin(0.7), 0);
+
+  matrix free(6, 6), J(6, 6);
+  ASSERT_TRUE(cfg->mech->computeBaseJacobian(pt, free, 0, 0));
+  auto twist = [](const triple &v, const triple &omega) {
+    vector result(6);
+    for (int i = 0; i < 3; i++) {
+      result(i) = v(i);
+      result(i + 3) = omega(i);
+    }
+    return result;
+  };
+  const triple zero(0, 0, 0), up(0, 0, 1);
+
+  for (int full = 0; full < 2; full++) {
+    SCOPED_TRACE(full);
+    base->setFullMotion(full);
+    ASSERT_TRUE(base->computeJacobian(J, root, pt, 1));
+    const bool any = full || base->isHolonomic();
+    auto expect = [&](const vector &t, bool possible) {
+      vector result = J * t;
+      if (possible) result -= free * t;
+      EXPECT_NEAR(abs(result), 0, 1e-12);
+    };
+    expect(twist(ahead, zero), true);
+    expect(twist(across, zero), any);
+    expect(twist(zero, up), any);
+    expect(twist(up, zero), false);
+    expect(twist(zero, ahead), false);
+    expect(twist(zero, across), false);
+  }
+}
+
 TEST_F(PlannerTest, BaseWithoutCommandsIsAnError) {
   cfg = ReadConfiguration(D2K_SHORT_ARM);
   ASSERT_NE(cfg, nullptr);

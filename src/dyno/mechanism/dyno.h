@@ -645,7 +645,7 @@ class part {
   //@{
 
   /// converts the given point from part to link coordinates
-  inline triple convertToLinkCoords(const triple &partCoord) {
+  inline triple convertToLinkCoords(const triple &partCoord) const {
     return toLink * partCoord;
   }
 
@@ -2196,6 +2196,10 @@ class dynamicSystem {
 
   /// returns the current simulation time
   inline double currentTime(void) const { return _currentTime; }
+
+  /** Lets time pass without a simulation, for motion that is prescribed and
+   * not computed by stepForward(). It also puts off the timers. */
+  void advanceTime(double dt);
 
   /// errors of stepForward()
   enum stepError {

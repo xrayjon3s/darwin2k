@@ -1,5 +1,7 @@
 include: ["ssDB.hjson"]
 
+libraries: {plugins: ["path"]}
+
 evalType: pathEvaluator
 
 dynamicSystem: {ticksPerSecond: 100, solverContext: "rungeKutta4"}
@@ -21,7 +23,6 @@ evaluator: {
 
   gravity_m_per_s2: [0, 0, -9.8]
 
-  numTaskParams: 0
   taskParams: [
     {component: "path_0_0", variable: "vel"}
     {component: "path_0_0", variable: "maxAcc"}

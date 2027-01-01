@@ -32,16 +32,39 @@
 #ifndef INCevalComm_h
 #define INCevalComm_h
 
-class evaluator;
-#ifdef D2K_INTERNAL
-#include <messages.h>
-#else
-#include <darwin2k/messages.h>
-#endif
+#include <memory>
+#include <string>
 
-int sendReadyMessage(evaluator *ev);
-void sendResultMessage(evaluator *ev);
-int receiveKillMessage(void);
-evaluator *initComm(char *moduleName);
+#include <messageLink.h>
+#include <messages.h>
+
+class componentDB;
+class evaluator;
+
+/// Evaluates configurations for a population manager on this or another
+/// computer
+class evaluatorClient {
+ public:
+  explicit evaluatorClient(const std::string &name);
+  ~evaluatorClient(void);
+
+  /** Connects to the population manager, and creates the evaluator that it
+   * wants. Waits for up to the given number of seconds for the connection.
+   * Returns 0 if there is an error. */
+  int init(double timeout);
+
+  /** Evaluates configurations until the population manager sends a kill message
+   * or disappears. Returns 0 if there is an error. */
+  int run(void);
+
+ private:
+  messageLink link;
+  std::unique_ptr<evaluator> ev;
+  std::unique_ptr<componentDB> compDB;
+  int checkLoad;
+
+  int shouldExit(void);
+  void waitUntilIdle(void);
+};
 
 #endif /* INCevalComm_h */

@@ -46,13 +46,9 @@
 #include <dyno.h>
 #include <darwin2k.h>
 #include <pm.h>
-#include <d2kTypes.h>
-#include <parseCfg.h>
-#include <genOps.h>
+#include <cfgEvaluation.h>
 
-static std::vector<configuration *> cfgs;
-static cfgMsgData cfgMsg;
-static evaluatorReadyMsgData evalReadyMsg;
+static char useMetric[MAX_METRICS];
 static evaluationResult resultMsg;
 
 static evaluator *ev;
@@ -60,7 +56,6 @@ static evaluator *ev;
 int cfgsSent = 0;
 int resultsRecvd = 0;
 static ulong startSecs;
-static int debug;
 int numEvaluators = 0;
 
 //////////////////////////////////////////////////////////////////////
@@ -92,183 +87,30 @@ int checkTimeout(void) {
 }
 
 void setActiveMetrics(char *active, int nmetrics) {
-  logPrintf("in setActiveMetrics");
-  for (int i = 0; i < nmetrics; i++) {
-    cfgMsg.useMetric[i] = active[i];
-    logPrintf("%d", cfgMsg.useMetric[i]);
-  }
-  logPrintf("\n");
-}
-
-int doEvaluation(configuration *origCfg) {
-  int i;
-
-  auto cfg = std::make_unique<configuration>(*origCfg);
-  cfg->id = origCfg->id;
-
-  for (i = 0; i < isize(ev->metrics); i++) {
-    metric *m = ev->getMetric(i);
-    m->active = 0;
-  }
-
-  for (i = 0; i < ev->metricSpec.numMetrics; i++) {
-    if (cfgMsg.useMetric[i]) {
-      ev->getMetric(ev->metricSpec.specs[i].idx)->active = 1;
-    }
-  }
-
-  if (ev->verboseLevel >= SO_INFO) {
-    logPrintf("active metrics: ");
-    for (i = 0; i < ev->metricSpec.numMetrics; i++) {
-      if (cfgMsg.useMetric[i]) {
-        logPrintf("%d ", i);
-      }
-    }
-    logPrintf("\n");
-
-    logPrintf("\n\n\nReceived cfg: \n");
-    writeCfg(cfg.get(), stdout);
-    fflush(stdout);
-  }
-
-  cfgs.clear();
-  cfgs.push_back(cfg.get());
-
-  resetTimer();
-  ev->resetTimer();
-
-  if (!ev->init(&cfgs)) {
-    logError("doEvaluation");
-    logPrintf("  %s::init() failed\n", ev->className());
-    cfg.reset();
-    ev->cfg = NULL;
-    ev->dynoCleanup();
-    return 0;
-  }
-
-  if (!ev->evaluateConfiguration()) {
-    logPrintf("Failed to evaluation configuration %d\n", ev->cfg->id);
-  }
-  resultMsg.id = ev->cfg->id;
-  resultMsg.numMetrics = ev->metricSpec.numMetrics;
-
-  for (i = 0; i < ev->metricSpec.numMetrics; i++) {
-    metric *m = ev->getMetric(ev->metricSpec.specs[i].idx);
-    if (m) {
-      if (m->isStateDependent()) {
-        ((stateDependentMetric *)m)->mode = ev->metricSpec.specs[i].mode;
-      }
-      resultMsg.raw[i] = m->getVal();
-      resultMsg.std[i] = m->getStdVal();
-
-      if (isNan(resultMsg.raw[i])) {
-        // state-dependent metrics already trap this, so this
-        // is just for non-state-dependent metrics
-
-        logWarning("sendResultMessage");
-        logPrintf("NaN detected in metric %s\n", m->className());
-        if (m->biggerIsBetter())
-          resultMsg.raw[i] = m->lowLimit;
-        else
-          resultMsg.raw[i] = m->highLimit;
-      }
-      resultMsg.adj[i] = exp(-m->getStdVal());
-    } else {
-      logPrintf("Null metric %d in sendResultMessage\n", i);
-      resultMsg.raw[i] = 0;
-      resultMsg.std[i] = 1e6;
-      resultMsg.adj[i] = 1e-6;
-    }
-    if (ev->verboseLevel >= SO_DEBUG) {
-      logPrintf("[%d] %s: raw = %f  std = %f  adj = %f\n", i, m->className(),
-                resultMsg.raw[i], resultMsg.std[i], resultMsg.adj[i]);
-    }
-  }
-
-  ev->cleanup();
-  cfg.reset();
-  ev->cfg = NULL;
-
-  if (!ev->dynoCleanup()) {
-    logError("doEvaluation");
-    logPrintf("%s::dynoCleanup() failed\n", ev->className());
-    return 0;
-  }
-
-  return 1;
-}
-
-/// Gives a configuration that could not be evaluated the worst fitness.
-static void setFailedResult(int id) {
-  resultMsg.id = id;
-  resultMsg.numMetrics = ev->metricSpec.numMetrics;
-  for (int i = 0; i < ev->metricSpec.numMetrics; i++) {
-    resultMsg.raw[i] = 0;
-    resultMsg.std[i] = 1e6;
-    resultMsg.adj[i] = 1e-6;
-  }
+  std::copy(active, active + nmetrics, useMetric);
 }
 
 void sendCfg(configuration *cfg, const char *moduleName) {
-  if (doEvaluation(cfg)) return;
+  resetTimer();
+  if (evaluateCfg(ev, *cfg, useMetric, &resultMsg)) return;
   if (!theSimParser.ok()) {
     logError("sendCfg");
     logPrintf("  the evaluator's parameter file has errors. exiting.\n");
     exit(-1);
   }
-  setFailedResult(cfg->id);
 }
 
 void handleReadyMessages(pmObject *obj) {
   if (obj->evalQueueEmpty()) obj->generateOffspring();
 
   if (auto rec = obj->removeEvalHead()) {
-    obj->sendToEvaluator(std::move(rec), evalReadyMsg.moduleName);
+    obj->sendToEvaluator(std::move(rec), "local");
   }
 }
 
 int handleResultMessages(pmObject *obj) {
-  int received = 0;
-  int i;
-
-  std::unique_ptr<cfgRecord> rec = obj->removeFromPendingQueue(resultMsg.id);
   resultsRecvd++;
-  received = 1;
-
-  if (!rec) {
-    logPrintf("Couldn't find cfg in pendingQ: %d\n", resultMsg.id);
-    return 0;
-  }
-
-  rec->evalName.clear();
-
-  for (i = 0; i < rec->nm; i++) {
-    rec->fitness[i].raw = resultMsg.raw[i];
-    rec->fitness[i].std = resultMsg.std[i];
-
-    if (resultMsg.adj[i] > 1e-100) {
-      rec->fitness[i].adj = resultMsg.adj[i];
-    } else {
-      rec->fitness[i].adj = 1e-100;
-    }
-  }
-
-  if (rec->cfg->id < obj->pdb->advancementID) {
-    // need to re-evaluate this cfg and clear any subgraph-preserving
-    // flags
-    rec->cfg->id = getNextCfgId();
-    resetAttachmentFlags(rec->cfg.get(), SUBP);
-    obj->addToEvalQueue(std::move(rec));
-  } else {
-    obj->addToPopulation(std::move(rec));
-  }
-
-  return received;
-}
-
-void writeBombCfg(cfgRecord *rec) {
-  const std::string name = "bomb" + std::to_string(rec->cfg->id) + ".cfg.hjson";
-  writeCfg(rec->cfg.get(), name.c_str());
+  return obj->addResult(resultMsg);
 }
 
 int handleMessages(pmObject *obj) {
@@ -299,18 +141,10 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  ev = NULL;
-  std::unique_ptr<evaluator> ownedEv =
-      evaluator::createEvaluatorFromFile(argv[2]);
-  if (!ownedEv) {
-    logError("main");
-    logPrintf("  createEvaluatorFromFile(%s) failed. exiting.\n", argv[2]);
-    exit(-1);
-  }
+  const std::unique_ptr<evaluator> ownedEv =
+      createEvaluator(argv[2], obj->metrics);
+  if (!ownedEv) exit(-1);
   ev = ownedEv.get();
-
-  ev->metricSpec = obj->metrics;
-  ev->createMetricsFromSpecs();
 
   pmMainLoop(obj.get(), argc, argv);
 

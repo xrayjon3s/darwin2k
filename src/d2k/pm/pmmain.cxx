@@ -48,6 +48,7 @@ FILE *optimalStatsFP = NULL;
 static int runLimit;
 static int advLimit;
 static int minLimit;
+static bool exitRequested = false;
 static int lastReqAdvance = -1;
 static char str[1000], str2[200];
 
@@ -400,9 +401,8 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
       break;
 
     case pmCmdMsg::EXIT:
-      logPrintf("Exiting; setting runLimit to %d\n",
-                obj->currentIndividual - 1);
-      runLimit = obj->currentIndividual - 1;
+      logPrintf("Exiting after %d configurations\n", obj->currentIndividual);
+      exitRequested = true;
       break;
 
     case pmCmdMsg::NEXT_GROUP:
@@ -631,6 +631,8 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 
       advanceToNextGroup(obj);
     }
+    // the next requirement group may just have set a new limit
+    if (exitRequested) runLimit = obj->currentIndividual - 1;
     if (obj->currentIndividual > runLimit) {
       if (obj->pass != 2) {
         printStatusMessage("Starting pass 2.");

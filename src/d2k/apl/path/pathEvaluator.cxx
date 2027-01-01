@@ -65,6 +65,7 @@
 #include <pathEvaluator.h>
 #include <matrixAux.h>
 #include <collision.h>
+#include <motionPlanner.h>
 #include <path.h>
 #include <sriController.h>
 #include <metrics.h>
@@ -74,9 +75,12 @@ DEFINE_CLASS_ID(pathEvaluator);
 pathEvaluator::pathEvaluator(void) {
   ctrl = NULL;
   cd = NULL;
+  mp = NULL;
 
   findPosesForPaths = 1;
   doBaseMoves = 0;
+  baseVel = 1.0;
+  baseOmega = M_PI / 4;
   baseFixed = 0;
   baseCost = 1.0;      // during normal motion
   simChainCost = 1.0;  // during normal motion
@@ -193,6 +197,15 @@ int pathEvaluator::readParams(const char *filename) {
 
   theSimParser.getInt("findPosesForPaths", findPosesForPaths);
   theSimParser.getInt("doBaseMoves", doBaseMoves);
+  if (doBaseMoves) {
+    theSimParser.getQuantity("baseVel", "m_per_s", baseVel, 1);
+    theSimParser.getQuantity("baseOmega", "rad_per_s", baseOmega, 1);
+    if (baseVel <= 0 || baseOmega <= 0) {
+      logError("pathEvaluator::readParams");
+      logPrintf("  baseVel and baseOmega must be positive.\n");
+      retval = 0;
+    }
+  }
   theSimParser.getInt("baseFixed", baseFixed);
   theSimParser.getDouble("baseCost", baseCost);
   theSimParser.getDouble("simChainCost", simChainCost);
@@ -208,6 +221,8 @@ int pathEvaluator::readParams(const char *filename) {
     }
   }
 
+  initialJointPos.clear();
+  theSimParser.getDoubles("initialJointPos", initialJointPos, 1);
   theSimParser.getQuantity("originPos", "m", origin);
   theSimParser.getQuaternion("originOrientation", originOrientation);
 
@@ -231,6 +246,13 @@ int pathEvaluator::postComponentCreationHook(void) {
   if (!ctrl) {
     logError("pathEvaluator::postComponentCreationHook");
     logPrintf("  sriController required.\n");
+    return 0;
+  }
+
+  mp = getComponentByType(motionPlanner, 1);
+  if (doBaseMoves && (!mp || !findPosesForPaths)) {
+    logError("pathEvaluator::postComponentCreationHook");
+    logPrintf("  doBaseMoves needs a motionPlanner and findPosesForPaths.\n");
     return 0;
   }
 
@@ -266,6 +288,17 @@ int pathEvaluator::findBasePoses(void) {
 
   if (!findPosesForPaths) {
     return numBasePoses;
+  }
+
+  const size_t numJoints = cfg->mech->numJoints();
+  if (!initialJointPos.empty() && initialJointPos.size() != numJoints) {
+    logError("pathEvaluator::findBasePoses");
+    logPrintf("  initialJointPos has %d values for %d joints\n",
+              isize(initialJointPos), cfg->mech->numJoints());
+    return 0;
+  }
+  for (int i = 0; i < isize(initialJointPos); i++) {
+    cfg->mech->getJoint(i)->pos(0) = initialJointPos[i];
   }
 
   vector initPose(cfg->mech->stateSize);
@@ -312,7 +345,10 @@ int pathEvaluator::findBasePoses(void) {
         }
       } while ((ds->currentTime() - lastProgressTime < 1.0) &&
                ds->currentTime() < simTimeout && !checkTimeout() &&
-               !reachedStart && ctrl->singularCount < 10);
+               !reachedStart);
+      // A base alone can't move the tools in all directions, so that is always
+      // singular.
+      ctrl->singularCount = 0;
     }
 
     //
@@ -372,10 +408,102 @@ int pathEvaluator::findBasePoses(void) {
   return i;
 }
 
+int pathEvaluator::moveBase(int nextPath, stabilityMetric *sm) {
+  mechanism *mech = cfg->mech;
+  link *root = mech->root;
+
+  vector from(mech->stateSize), state(mech->stateSize);
+  const vector &to = startState[nextPath];
+  mech->getState(from.elem(), NULL);
+
+  typedef std::array<double, 3> pose;  // x, y, and heading
+  pose start, goal;
+  mech->setState(to.elem(), NULL);
+  mp->getState(goal.data());
+  const double goalZ = root->x(2);
+  mech->setState(from.elem(), NULL);
+  mp->getState(start.data());
+  const double startZ = root->x(2);
+
+  std::vector<int> cmds;
+  if (!mp->planPath(start.data(), goal.data(), cmds)) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("Couldn't find a way for the base to path %d.\n", nextPath);
+    }
+    return 0;
+  }
+
+  // The planner's way ends somewhere in the cell of the goal.
+  std::vector<pose> way(1, start);
+  for (int cmd : cmds) {
+    double next[6];
+    mp->integrateCommand(cmd, way.back().data(), next);
+    way.push_back({next[0], next[1], next[2]});
+  }
+  way.push_back(goal);
+
+  std::vector<double> times(1, 0);
+  for (int i = 1; i < isize(way); i++) {
+    const pose &p = way[i - 1];
+    pose &q = way[i];
+    q[2] = p[2] + remainder(q[2] - p[2], 2 * M_PI);
+    times.push_back(times.back() +
+                    std::max(hypot(q[0] - p[0], q[1] - p[1]) / baseVel,
+                             fabs(q[2] - p[2]) / baseOmega));
+  }
+
+  // it follows no path on the way, but it keeps the payload
+  for (int i = 0; i < cfg->numEndPoints(); i++) setToolPath(cfg, i, NULL);
+
+  const double duration = times.back();
+  int numBase = mech->stateSize;  // elements of the state before the joints
+  for (int i = 0; i < mech->numJoints(); i++)
+    numBase -= mech->getJoint(i)->dim();
+
+  const int numSteps = std::max(1, (int)ceil(duration / dt));
+  int segment = 1;
+  for (int step = 1; step <= numSteps; step++) {
+    const double t = duration * step / numSteps;
+    while (segment < isize(way) - 1 && times[segment] < t) segment++;
+    const double segmentTime = times[segment] - times[segment - 1];
+    const double part =
+        segmentTime > 0 ? (t - times[segment - 1]) / segmentTime : 1;
+    const double done = duration > 0 ? t / duration : 1;
+    const pose &p = way[segment - 1], &q = way[segment];
+
+    double base[3];
+    for (int i = 0; i < 3; i++) base[i] = p[i] + part * (q[i] - p[i]);
+    mp->setState(base);
+    root->x(2) = startZ + done * (goalZ - startZ);
+    mech->getState(state.elem(), NULL);
+    for (int i = numBase; i < mech->stateSize; i++) {
+      state[i] = from[i] + done * (to[i] - from[i]);
+    }
+    mech->setState(state.elem(), NULL);
+    cfg->updatePose();  // for the tools and their payloads
+
+    ds->advanceTime(duration / numSteps);
+    if (cd) cd->checkCollisions();
+    cfg->vel = 0;
+    mech->acc = 0;
+    cfg->computeTorques(gravity);
+    applyMetrics(&metrics, this, 0, 1);
+
+    const double stability =
+        sm ? sm->val[sm->len - 1] : cfg->computeEnergyStability(gravity);
+    if (stability <= 0) {
+      if (verboseLevel >= SO_INFO) logPrintf("tipover\n");
+      return 0;
+    }
+    if (updateDisplay()) return 0;
+    if (ds->currentTime() >= simTimeout || checkTimeout()) return 0;
+  }
+  return 1;
+}
+
 int pathEvaluator::evaluateConfiguration(void) {
   double displayDt;
   int i, pathnum, reachedEnd;
-  vector jointCmds;
   double stability, actualDt;
   timeMetric *tm = NULL;
   dynamicPathCompletionMetric *dpc = NULL;
@@ -389,6 +517,7 @@ int pathEvaluator::evaluateConfiguration(void) {
   vector currentState;
   double lastProgressTime;
   int madeProgress;
+  bool stranded = false;  // the base can't get to the next path
 
   extern void setMinSV(double);
 
@@ -478,7 +607,7 @@ int pathEvaluator::evaluateConfiguration(void) {
         setToolPath(cfg, i, NULL);
       }
 
-      if (pathnum < foundPoses) {
+      if (pathnum < foundPoses && !stranded) {
         if (verboseLevel >= SO_INFO) {
           logPrintf("base pose %d\n", pathnum);
         }
@@ -584,69 +713,11 @@ int pathEvaluator::evaluateConfiguration(void) {
         }
       }
 
-#if 0
-      //
-      // move to next base position if cfg hasn't failed yet
-      //
-      if (!failed && doBaseMoves && pathnum < foundPoses-1) {
-	// get current joint state 
-	cfg->getState(currentState, 0);
-
-	//	
-	//	 plan base motion between paths
-	//		
-	baseModule *base = (baseModule *)cfg->base;
-	if (mp) {
-	  //
-	  // use motion planner to plan base motion
-	  //
-	  double baseStartState[6];
-	  double actualDt;
-	  mp->allocateMaps();
-	
-	  // get initial state and plan path
-	  base->getKinematicState(baseStartState);
-	  ptrList *cmds = mp->planPath(baseStartState, basePose[pathnum+1]);
-
-	  if (cmds) {
-	    // compute differential joint commands
-	    jointCmds = (cfgState[pathnum+1] - cfgState[pathnum])/
-	      cmds->n;
-	  
-	    while (!ctrl->moveToState(cmds, jointCmds, actualDt) &&
-		   ds->currentTime() < simTimeout && 
-		   ctrl->singularCount < 50 && !checkTimeout()) { 
-	      if (updateDisplay()) {
-		failed = 1;
-		break;
-	      }
-	      if (pass == 0) cfg->computeTorques(gravity);
-	      currentTime() = ds->currentTime();
-	      applyMetrics(&metrics, this, 0, 1);
-	      if (sm) stability = sm->val[sm->len-1];
-	      else stability = cfg->computeEnergyStability();
-	      if (stability <= 0) {
-		if (verboseLevel >= SO_INFO) {
-		  logPrintf("tipover\n");
-		}
-		failed = 1;
-		break;
-	      }
-	    }
-	    delete cmds;
-	  } else {
-	    if (verboseLevel >= SO_INFO) {
-	      logPrintf("Couldn't find path.\n");
-	    }
-	    failed = 1;
-	  }
-	} else {
-	  if (verboseLevel >= SO_WARNING) {
-	    logWarning("pathEvaluator::evaluateConfiguration");
-	    logPrintf("  no motion planner, but base is not free-flying.\n");
-	}
+      if (!failed && doBaseMoves && pathnum < foundPoses - 1) {
+        if (!moveBase(pathnum + 1, sm)) failed = stranded = true;
+        lastProgressTime = ds->currentTime();
+        ctrl->lastTime = -1;
       }
-#endif
 
       // apply non-state-dependent metrics at end of path
       if (pass == 0) cfg->computeTorques(gravity);

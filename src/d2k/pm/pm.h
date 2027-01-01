@@ -150,6 +150,10 @@ class pmObject {
   void fillFromCurrentPopulation(void);
   void addToPopulation(std::unique_ptr<cfgRecord> rec);
   void checkQueues(void);
+
+  /** Takes the configuration of the result from pendingQ, and adds it to the
+   * population. Returns 0 if it isn't there. */
+  int addResult(const evaluationResult &result);
   void updateOperatorProbabilities(void);
 
   // methods for adaptive mutation probabilities

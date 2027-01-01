@@ -38,126 +38,69 @@
 #ifndef INCmessages_h
 #define INCmessages_h
 
+#include <string>
+
 #ifdef D2K_INTERNAL
 #include <metric.h>
 #else
 #include <darwin2k/metric.h>
 #endif
 
+/// the name of the population manager's messageLink
 #define PM_NAME "populationManager"
 
-#define TRIPLE_FMT "{double,double,double}"
-#define QUATERNION_FMT "{double,double,double,double}"
+#define MAX_METRICS 256
 
-//////////////////////////////////////////////////////////////////////
-//
-// evaluatorReady message
-//
-//////////////////////////////////////////////////////////////////////
-
-class evaluatorReadyMsgData {
- public:
-  char moduleName[100];
+/** Numbers of the messages between the population manager (PM), the evaluators,
+ * and the programs that control the PM.  New ones go to the end. */
+enum messageId {
+  /// evaluator to PM: wants a configuration; no data
+  EVAL_READY_MSG_ID,
+  /** PM to evaluator, or handOfGod to PM: a configuration; made by
+   * packCfgMessage() */
+  CFG_MSG_ID,
+  /// evaluator to PM: evaluationResult
+  EVAL_RESULT_MSG_ID,
+  /// PM to evaluator: evaluatorInitData
+  EVAL_INIT_MSG_ID,
+  /// evaluator to PM, after it has connected; no data
+  EVAL_STARTUP_MSG_ID,
+  /// PM to evaluator, after evaluatorInitData: metricSpecifierList
+  METRIC_SPEC_MSG_ID,
+  /// PM to evaluator: exit; no data
+  EVAL_KILL_MSG_ID,
+  /// pmCmd to PM: pmCmdMsg
+  PM_CMD_MSG_ID
 };
 
-#define EVAL_READY_MSG_NAME "evaluatorReadyMsg"
-#define EVAL_READY_MSG_ID 0
-#define EVAL_READY_MSG_FMT "{[100:char]}"
-
-//////////////////////////////////////////////////////////////////////
-//
-// configurationString message
-//
-//////////////////////////////////////////////////////////////////////
-
-#define MAX_METRICS 256
-#define CFG_STR_LEN 15000
+/// a configuration to evaluate
 class cfgMsgData {
  public:
-  int id;                 // unique id for configuration
-  char str[CFG_STR_LEN];  // made by cfgToText()
-  char useMetric[MAX_METRICS];
+  int id;                       // unique id for configuration
+  char useMetric[MAX_METRICS];  // whether a metric is needed now
+  std::string text;             // made by cfgToText()
 };
 
-#define CFG_MSG_NAME "configurationString"
-#define CFG_MSG_ID 1
-#define CFG_MSG_FMT "{int, [30[500:char]], [256:char]}"
+std::string packCfgMessage(const cfgMsgData &msg);
+/// returns 0 if the data are too short
+int unpackCfgMessage(const std::string &data, cfgMsgData *msg);
 
-//////////////////////////////////////////////////////////////////////
-//
-// metric result
-//
-//////////////////////////////////////////////////////////////////////
+/// the metrics of a configuration
 class evaluationResult {
  public:
-  int id;          // cfg id
-  int numMetrics;  // # metrics actuall used
-  double raw[20];  // raw fitness values
-  double std[20];  // standardized fitness values
-  double adj[20];
+  enum { MAX = sizeof(metricSpecifierList::specs) / sizeof(metricSpecifier) };
+  int id;           // cfg id
+  int numMetrics;   // # metrics actually used
+  double raw[MAX];  // raw fitness values
+  double std[MAX];  // standardized fitness values
+  double adj[MAX];
 };
-
-#define EVAL_RESULT_MSG_NAME "evaluationResult"
-#define EVAL_RESULT_MSG_ID 2
-#define EVAL_RESULT_MSG_FMT "{int, int, [20:double], [20:double], [20:double]}"
-
-//////////////////////////////////////////////////////////////////////
-//
-// evalInitMessage
-//
-//////////////////////////////////////////////////////////////////////
 
 class evaluatorInitData {
  public:
   char evalType[80];
   char evalParamFile[200];  // includes the component database
 };
-
-#define EVAL_INIT_MSG_NAME "evaluatorInit"
-#define EVAL_INIT_MSG_ID 3
-#define EVAL_INIT_MSG_FMT "{[80:char], [200:char]}"
-
-//////////////////////////////////////////////////////////////////////
-//
-// evaluatorStartup
-//
-//////////////////////////////////////////////////////////////////////
-
-#define EVAL_STARTUP_MSG_NAME "evalStartupMsg"
-#define EVAL_STARTUP_MSG_ID 5
-#define EVAL_STARTUP_MSG_FMT EVAL_READY_MSG_FMT
-
-//////////////////////////////////////////////////////////////////////
-//
-// metricSpecifierMsg - see evaluator.h
-//
-//////////////////////////////////////////////////////////////////////
-
-#define METRIC_SPEC_MSG_NAME "metricSpecifier"
-#define METRIC_SPEC_MSG_ID 6
-#define METRIC_SPEC_MSG_FMT                                         \
-  "{int, [30:{int, int, int, int, double, double, double, double, " \
-  "[32:char]}]}"
-
-#define EVAL_KILL_MSG_NAME "evaluatorKill"
-#define EVAL_KILL_MSG_ID 7
-#define EVAL_KILL_MSG_FMT "NULL"
-
-//////////////////////////////////////////////////////////////////////
-//
-// obstacleMsg
-//
-//////////////////////////////////////////////////////////////////////
-
-#define OBSTACLE_MSG_NAME "obstacle"
-#define OBSTACLE_MSG_ID 8
-#define OBSTACLE_MSG_FMT "{int,double,[10:" TRIPLE_FMT "]}"
-
-//////////////////////////////////////////////////////////////////////
-//
-// pmCmdMessage
-//
-//////////////////////////////////////////////////////////////////////
 
 class pmCmdMsg {
  public:
@@ -167,9 +110,5 @@ class pmCmdMsg {
   double dval;
   char str[100];
 };
-
-#define PM_CMD_MSG_NAME "pmCmd"
-#define PM_CMD_MSG_ID 9
-#define PM_CMD_MSG_FMT "{int,int,double,[100:char]}"
 
 #endif /* INCmessages_h */

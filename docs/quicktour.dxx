@@ -25,9 +25,7 @@ There are four general groups of binaries:
 <li> d2kSimView, which runs standalone simulations
 <li> Distributed optimization binaries: the 'pm' (for Population Manager) binary
   is the central server which runs the GA; multiple 'evaluator' processes
-  simulate robots received from the PM and return performance measurements;
-  and the 'rtcserver' coordinates interprocess communication between the
-  pm and evaluator.
+  simulate robots received from the PM and return performance measurements.
 <li> pmStandalone does single-processor optimization and contains both the
   GA and simulation code.
 </ul>

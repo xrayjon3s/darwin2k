@@ -463,6 +463,33 @@ void pmObject::addToPopulation(std::unique_ptr<cfgRecord> rec) {
 
 void pmObject::checkQueues(void) { sendToFreeEvaluators(); }
 
+int pmObject::addResult(const evaluationResult &result) {
+  std::unique_ptr<cfgRecord> rec = removeFromPendingQueue(result.id);
+  if (!rec) {
+    logPrintf("Couldn't find cfg in pendingQ: %d\n", result.id);
+    return 0;
+  }
+
+  rec->evalName.clear();
+
+  for (int i = 0; i < rec->nm; i++) {
+    rec->fitness[i].raw = result.raw[i];
+    rec->fitness[i].std = result.std[i];
+    rec->fitness[i].adj = result.adj[i] > 1e-100 ? result.adj[i] : 1e-100;
+  }
+
+  if (rec->cfg->id < pdb->advancementID) {
+    // need to re-evaluate this cfg and clear any subgraph-preserving
+    // flags
+    rec->cfg->id = getNextCfgId();
+    resetAttachmentFlags(rec->cfg.get(), SUBP);
+    addToEvalQueue(std::move(rec));
+  } else {
+    addToPopulation(std::move(rec));
+  }
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // configuration *applyMutations(configuration *cfg) - applies mutations

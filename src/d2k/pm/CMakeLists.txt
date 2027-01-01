@@ -9,9 +9,11 @@ add_flex_bison_dependency(DfLexer DfGrammar)
 
 d2k_add_library(pmCore
   SOURCES
+    cfgEvaluation.cxx
     cfgFilter.cxx
     df.cxx
     genOps.cxx
+    messageLink.cxx
     pdb.cxx
     pmControls.cxx
     pmGui.cxx
@@ -22,9 +24,11 @@ d2k_add_library(pmCore
     ${BISON_DfGrammar_OUTPUTS}
     ${FLEX_DfLexer_OUTPUTS}
   HEADERS
+    cfgEvaluation.h
     cfgFilter.h
     df.h
     genOps.h
+    messageLink.h
     messages.h
     pdb.h
     pm.h
@@ -40,10 +44,8 @@ d2k_add_program(pmStandalone
 d2k_add_program(countTopo
   SOURCES countTopo.cxx
   DEPENDS synNoDisp d2k_all)
-if(D2K_WITH_RTC)
-  d2k_add_program(pm
-    SOURCES pmcomm.cxx pmNoGui.cxx
-    DEPENDS pmCore RTC::RTC)
-  d2k_add_program(pmCmd SOURCES pmCmd.cxx DEPENDS pmCore RTC::RTC)
-  d2k_add_program(handOfGod SOURCES handOfGod.cxx DEPENDS pmCore RTC::RTC)
-endif()
+d2k_add_program(pm
+  SOURCES pmcomm.cxx pmNoGui.cxx
+  DEPENDS pmCore)
+d2k_add_program(pmCmd SOURCES pmCmd.cxx DEPENDS pmCore)
+d2k_add_program(handOfGod SOURCES handOfGod.cxx DEPENDS pmCore)

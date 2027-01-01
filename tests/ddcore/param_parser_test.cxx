@@ -80,6 +80,10 @@ TEST_F(ParamParserTest, ReadsEachType) {
   std::vector<int> ints;
   EXPECT_TRUE(parser_.getInts("ints", ints));
   EXPECT_EQ(ints, (std::vector<int>{1, 5}));
+  std::vector<double> doubles;
+  EXPECT_TRUE(parser_.getDoubles("ints", doubles));
+  EXPECT_EQ(doubles, (std::vector<double>{1, 5}));
+  EXPECT_FALSE(parser_.getDoubles("nothing", doubles, 1));
   std::vector<std::string> strings;
   EXPECT_TRUE(parser_.getStrings("strings", strings));
   EXPECT_EQ(strings, (std::vector<std::string>{"a", "b"}));

@@ -34,116 +34,28 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <ptrList.h>
 #include <pdb.h>
+#include <messageLink.h>
 #include <messages.h>
 #include <synDB.h>
-#include <rtc.h>
 #include <jsonReader.h>
 #include <parseCfg.h>
 #include <dynamicLibs.h>
 #include <paramParser.h>
 
-#define GOD "The Hand of GOD"
-
-static char *serverName;
-static cfgMsgData cfgMsg;
-
-int cfgsSent = 0;
-int resultsRecvd = 0;
-int commEstablished = 0;
-
-void sendCfg(configuration *cfg) {
-  const std::string text = cfgToText(*cfg);
-  if (text.size() >= sizeof(cfgMsg.str)) {
-    logError("sendCfg");
-    logPrintf("  configuration %d is too long for a message\n", cfg->id);
-    return;
-  }
-  strcpy(cfgMsg.str, text.c_str());
-  cfgMsg.id = cfg->id;
-
-  if (RTC_IS_OK(rtcSendMessage(PM_NAME, CFG_MSG_ID, &cfgMsg))) {
-    logPrintf("sent cfg\n");
-  } else {
-    logError("sendCfg");
-    logPrintf("  failed to send configuration\n");
-  }
-}
-
-void initComm(void) {
-  int i;
-  logPrintf("opening communications\n");
-
-  RTC_MESSAGE_TYPE msgs[] = {
-      {EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT, EVAL_READY_MSG_ID, RTC_QUEUE},
-      {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID, RTC_QUEUE},
-      {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT, EVAL_RESULT_MSG_ID,
-       RTC_QUEUE},
-      {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT, EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
-      {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT, EVAL_STARTUP_MSG_ID,
-       RTC_QUEUE},
-      {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT, METRIC_SPEC_MSG_ID,
-       RTC_NO_QUEUE},
-      {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT, EVAL_KILL_MSG_ID, RTC_NO_QUEUE}};
-
-  logPrintf("Opening communications.\n");
-
-  serverName = getenv("RTCHOST");
-  if (!serverName) serverName = "localhost";
-
-  logPrintf("RTCserver: %s\n", serverName);
-
-#if (RTC_MINOR_VERSION <= 5)
-  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, GOD, 1, 0))) {
-    logPrintf("Waiting for RTC server...\n");
-    fflush(stdout);
-  }
-#else
-  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, GOD, 1, 0, 60))) {
-    logPrintf("Waiting for RTC server...\n");
-    fflush(stdout);
-  }
-#endif
-  rtcRegisterMessages(7, msgs);
-
-  logPrintf("Connecting to PM\n");
-  for (i = 0; i < 10 && RTC_IS_NOT_OK(rtcConnect(PM_NAME, 5.0)); i++) {
-    rtcIdle(0.1);
-    logPrintf("waiting...\n");
-  }
-
-  if (RTC_IS_NOT_OK(rtcConnectionAlive(PM_NAME))) {
-    logError("initComm");
-    logPrintf("Couldn't connect to PM.\n");
-    exit(-1);
-  }
-
-  commEstablished = 1;
-}
+#include <unistd.h>
 
 int main(int argc, char *argv[]) {
   int numTaskParams;
-  static std::unique_ptr<componentDB> compDB;
+  std::unique_ptr<componentDB> compDB;
   paramParser parser;
 
-  if (argc != 2 && argc != 3) {
-    fprintf(stderr, "usage: handOfGod next\n");
-    fprintf(stderr, "usage: handOfGod stats\n");
-    fprintf(stderr, "usage: handOfGod files\n");
-    fprintf(stderr, " or    handOfGod <pm-file> <cfg-file>\n");
+  if (argc != 3) {
+    fprintf(stderr, "usage: handOfGod <pm-file> <cfg-file>\n");
     exit(-1);
   }
 
-  initializeDB(NULL);
-
-  if (argc == 2) {
-    logError("commands not implemented");
-    exit(-1);
-    initComm();
-    // sendCommand(argv[1]);
-    // exit(0);
-  }
+  initializeDB();
 
   const char *pmFile = argv[1];
   const char *cfgFile = argv[2];
@@ -154,7 +66,7 @@ int main(int argc, char *argv[]) {
   if (!d2kParseFile(&parser, pmFile)) {
     logError("readFiles");
     logPrintf("  couldn't parse file %s\n", pmFile);
-    return 0;
+    return 1;
   }
   if (!loadDynamicLibs(&parser, INITIALIZE_PM_TYPES)) {
     logWarning("readFiles");
@@ -192,11 +104,20 @@ int main(int argc, char *argv[]) {
                 cfg->id, cfg->numTaskParams(), numTaskParams);
       exit(-1);
     }
-    logPrintf("read cfg:\n");
-    writeCfg(cfg.get(), stdout);
-    if (!commEstablished) initComm();
-    sendCfg(cfg.get());
   }
 
-  return 1;
+  messageLink link("handOfGod-" + std::to_string(getpid()));
+  if (!connectToPM(&link, 10)) return 1;
+  for (const auto &cfg : cfgs) {
+    cfgMsgData msg = {};
+    msg.id = cfg->id;
+    msg.text = cfgToText(*cfg);
+    if (!link.send(PM_NAME, CFG_MSG_ID, packCfgMessage(msg))) {
+      logError("main");
+      logPrintf("  failed to send configuration %d\n", cfg->id);
+      return 1;
+    }
+    logPrintf("sent configuration %d\n", cfg->id);
+  }
+  return 0;
 }
