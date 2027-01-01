@@ -689,9 +689,11 @@ void permutationOp::apply(
       attachment *att = m->getAttachment(j);
 
       if (att->otherModuleRef == ref1) {
-        att->otherConnectorID = tab2[randomInteger() % numParentConnectors2] - 1;
+        att->otherConnectorID =
+            tab2[randomInteger() % numParentConnectors2] - 1;
       } else if (att->otherModuleRef == ref2) {
-        att->otherConnectorID = tab1[randomInteger() % numParentConnectors1] - 1;
+        att->otherConnectorID =
+            tab1[randomInteger() % numParentConnectors1] - 1;
       }
     }
   }
@@ -735,7 +737,8 @@ void insertionOp::apply(
 
   // choose a module to insert
   for (cnt = 0; cnt < MAX_TRIES; cnt++) {
-    protoNum = randomInteger() % (theModuleDB.numLinks() + theModuleDB.numJoints());
+    protoNum =
+        randomInteger() % (theModuleDB.numLinks() + theModuleDB.numJoints());
     if (protoNum < theModuleDB.numLinks()) {
       protoModule = theModuleDB.getLink(protoNum);
     } else {
@@ -1099,6 +1102,18 @@ void crossoverOp::apply(
   }
 }
 
+/** Exchanges random bits of two parameters, which must have the same range and
+ * number of bits. */
+static void crossOverBits(param *p1, param *p2) {
+  const int mask = randomInteger();
+  const int temp1 = (mask & p1->ival) | (~mask & p2->ival);
+  const int temp2 = (~mask & p1->ival) | (mask & p2->ival);
+  p1->ival = temp1;
+  p2->ival = temp2;
+  p1->computeVal();
+  p2->computeVal();
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // void doParameterCrossover(module *m1, module *m2)
@@ -1134,13 +1149,7 @@ void doParameterCrossover(module *m1, module *m2) {
 
     // now we can do uniform crossover
 
-    int mask = randomInteger();
-
-    int temp1 = (mask & p1->ival) | (~mask & p2->ival);
-    int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-
-    p1->ival = temp1;
-    p2->ival = temp2;
+    crossOverBits(p1, p2);
   }
 }
 
@@ -1199,13 +1208,7 @@ void doAttachmentCrossover(module *m1, module *m2) {
         p2->computeIval();
       }
 
-      int mask = randomInteger();
-
-      int temp1 = (mask & p1->ival) | (~mask & p2->ival);
-      int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-
-      p1->ival = temp1;
-      p2->ival = temp2;
+      crossOverBits(p1, p2);
     }
   }
 }
@@ -1722,13 +1725,7 @@ void doTaskParamXover(configuration *cfg1, configuration *cfg2) {
 
     // now we can do uniform crossover
 
-    int mask = randomInteger();
-
-    int temp1 = (mask & p1->ival) | (~mask & p2->ival);
-    int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-
-    p1->ival = temp1;
-    p2->ival = temp2;
+    crossOverBits(p1, p2);
   }
 }
 

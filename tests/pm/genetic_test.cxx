@@ -4,8 +4,10 @@
 #include <genOps.h>
 
 #include <memory>
+#include <ddRandom.h>
 
 void doAttachmentCrossover(module *m1, module *m2);
+void doParameterCrossover(module *m1, module *m2);
 
 std::unique_ptr<componentDB> D2kTest::components;
 
@@ -14,7 +16,7 @@ namespace {
 class GeneticTest : public D2kTest {
  protected:
   void SetUp() override {
-    srand48(1);
+    seedRandom(1);
     a = ReadConfiguration(DataFile("hex4.cfg.hjson"));
     b = ReadConfiguration(DataFile("rocker2.cfg.hjson"));
     ASSERT_TRUE(a && b);
@@ -47,6 +49,21 @@ class GeneticTest : public D2kTest {
     }
   }
 
+  static void CheckValue(const param &p) {
+    EXPECT_NEAR(p.val, param(p).computeVal(), 1e-9);
+  }
+
+  // The simulation uses val, but only ival is stored.
+  static void CheckValues(configuration *cfg) {
+    for (int i = 0; i < cfg->numPrototypes(); i++) {
+      module *m = cfg->getPrototype(i);
+      for (int j = 0; j < isize(m->params); j++) CheckValue(*m->getParam(j));
+      for (int j = 0; j < m->numAttachments(); j++) {
+        CheckValue(m->getAttachment(j)->twist);
+      }
+    }
+  }
+
   // Applies the operator repeatedly. Returns how many children differ from
   // both parents.
   int Apply(geneticOp &&op, int change_in_size = 1000) {
@@ -58,6 +75,7 @@ class GeneticTest : public D2kTest {
       EXPECT_LE(isize(offspring), op.numOffspring());
       for (const auto &cfg : offspring) {
         CheckReferences(cfg.get());
+        CheckValues(cfg.get());
         if (change_in_size != 1000) {
           EXPECT_EQ(cfg->numPrototypes(), a->numPrototypes() + change_in_size);
         }
@@ -102,11 +120,36 @@ TEST_F(GeneticTest, AttachmentCrossover) {
     doAttachmentCrossover(m1.get(), m2.get());
     EXPECT_EQ(twist1.ival | twist2.ival, all);
     EXPECT_EQ(twist1.ival & twist2.ival, 0ul);
+    CheckValue(twist1);
+    CheckValue(twist2);
     if (twist1.ival) changed++;
     // The connector of this one is not used in the other module.
     EXPECT_EQ(m1->getAttachment(1)->twist.ival, other);
   }
   EXPECT_GT(changed, 0);
+}
+
+TEST_F(GeneticTest, ModuleParameterCrossover) {
+  int numVariable = 0;
+  for (int i = 0; i < b->numPrototypes(); i++) {
+    std::unique_ptr<module> m1((module *)b->getPrototype(i)->copy());
+    std::unique_ptr<module> m2((module *)b->getPrototype(i)->copy());
+    for (int k = 0; k < 10; k++) {
+      for (module *m : {m1.get(), m2.get()}) {
+        for (auto &p : m->params) {
+          if (p->constFlag == VAR) p->randomize();
+        }
+      }
+      doParameterCrossover(m1.get(), m2.get());
+      for (module *m : {m1.get(), m2.get()}) {
+        for (auto &p : m->params) {
+          CheckValue(*p);
+          if (p->constFlag == VAR) numVariable++;
+        }
+      }
+    }
+  }
+  EXPECT_GT(numVariable, 0);
 }
 
 TEST_F(GeneticTest, ParameterCrossover) { Apply(paramCrossoverOp(1)); }
