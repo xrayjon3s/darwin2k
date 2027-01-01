@@ -129,6 +129,46 @@ TEST_F(GeneticTest, AttachmentCrossover) {
   EXPECT_GT(changed, 0);
 }
 
+param MakeParam(double min, double max, int bits, int ival) {
+  param p;
+  p.constFlag = VAR;
+  p.min = min;
+  p.max = max;
+  p.bits = bits;
+  p.ival = ival;
+  p.computeVal();
+  return p;
+}
+
+TEST(MatchParameterRangesTest, KeepsValuesAndResolution) {
+  const std::vector<std::pair<param, param>> cases = {
+      {MakeParam(0, 1, 3, 5), MakeParam(0, 2, 3, 2)},  // only max differs
+      {MakeParam(0, 1, 2, 1), MakeParam(0, 1, 6, 40)},
+      {MakeParam(-1, 1, 6, 40), MakeParam(0, 3, 2, 3)},
+      {MakeParam(0.5, 0.5, 1, 0), MakeParam(0, 1, 4, 9)},
+  };
+  for (const auto &[a, b] : cases) {
+    for (bool swap : {false, true}) {
+      param p1 = swap ? b : a, p2 = swap ? a : b;
+      const param old1 = p1, old2 = p2;
+      matchParameterRanges(&p1, &p2);
+      EXPECT_EQ(p1.min, p2.min);
+      EXPECT_EQ(p1.max, p2.max);
+      EXPECT_EQ(p1.bits, p2.bits);
+      EXPECT_EQ(p1.min, std::min(old1.min, old2.min));
+      EXPECT_EQ(p1.max, std::max(old1.max, old2.max));
+      const double step = (p1.max - p1.min) / ((1 << p1.bits) - 1);
+      EXPECT_NEAR(p1.val, old1.val, 0.51 * step);
+      EXPECT_NEAR(p2.val, old2.val, 0.51 * step);
+      for (const param &old : {old1, old2}) {
+        if (old.max > old.min) {
+          EXPECT_LE(step, (old.max - old.min) / ((1 << old.bits) - 1) * 1.1);
+        }
+      }
+    }
+  }
+}
+
 TEST_F(GeneticTest, ModuleParameterCrossover) {
   int numVariable = 0;
   for (int i = 0; i < b->numPrototypes(); i++) {

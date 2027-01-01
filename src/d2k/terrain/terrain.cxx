@@ -54,6 +54,12 @@
 DEFINE_CLASS_ID(terrainModel);
 DEFINE_CLASS_ID(terrainMaterial);
 
+int terrainMaterial::readParams(paramParser *p) {
+  // the order of terrainMaterialType
+  p->getEnum("materialType", {"ROCK", "SOIL", "SNOW"}, materialType, 1);
+  return 1;
+}
+
 //######################################################################
 // methods for terrainModel
 //######################################################################

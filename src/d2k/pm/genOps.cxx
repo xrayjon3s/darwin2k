@@ -1169,45 +1169,7 @@ void doAttachmentCrossover(module *m1, module *m2) {
       if (p2->constFlag != VAR) continue;
       if (att1->connectorID != att2->connectorID) continue;
 
-      if (p1->bits != p2->bits || p1->min != p2->min || p1->max != p2->max) {
-        double min, max, res1, res2;
-        // need to fudge the # bits and range
-
-        if (p1->min < p2->min)
-          min = p1->min;
-        else
-          min = p2->min;
-
-        if (p1->max > p2->max)
-          max = p1->max;
-        else
-          max = p2->max;
-
-        res1 = (p1->max - p1->min) / (2 << p1->bits);
-        res2 = (p2->max - p2->min) / (2 << p2->bits);
-
-        if (res2 < res1) res1 = res2;
-
-        // compute desired resolution
-        int desiredSize = (int)((max - min) / res1);
-        int size, nbits;
-
-        // compute number of bits needed to achieve the desired resolution
-        for (size = 2, nbits = 0; size < desiredSize; size <<= 1, nbits++)
-          ;
-
-        // reset range, # bits for both parameters
-        p1->min = min;
-        p1->max = max;
-        p1->bits = nbits;
-        p1->computeIval();
-
-        p2->min = min;
-        p2->max = max;
-        p2->bits = nbits;
-        p2->computeIval();
-      }
-
+      matchParameterRanges(p1, p2);
       crossOverBits(p1, p2);
     }
   }
@@ -1247,7 +1209,7 @@ void paramCrossoverOp::apply(
       // found a compatible pair
       doParameterCrossover(m1, m2);
       doAttachmentCrossover(m1, m2);
-      start2++;
+      start2 = i + 1;  // each module takes part once
     }
     start1++;
   }
@@ -1401,14 +1363,10 @@ void CPCrossoverOp::apply(
     std::vector<std::unique_ptr<configuration>> *offspring) {
   configuration *cfg1 = parents[0];
   configuration *cfg2 = parents[1];
-  int root1, root2, size;
-
-  if (fixSubgraphs != 0) {
-    size = 1;
-  }
+  int root1, root2;
 
   // first, find the largest common subgraph between cfg1 and cfg2
-  size = findLargestCommonSubgraph(cfg1, cfg2, root1, root2);
+  const int size = findLargestCommonSubgraph(cfg1, cfg2, root1, root2);
 
   if (size < 2) {
     // no common subgraphs, just common modules, so use regular crossover op
@@ -1429,8 +1387,8 @@ void CPCrossoverOp::apply(
   // to SUBP if the subgraphs should be fixed, and COMMP if we just
   // want to temporarily mark attachments in the subgraph (for
   // choosing crossover points outside the subgraph later on)
-  size = growSubgraph(cfg1, cfg2, root1, root2, map1.data(), map2.data(),
-                      fixSubgraphs ? SUBP : COMMP);
+  growSubgraph(cfg1, cfg2, root1, root2, map1.data(), map2.data(),
+               fixSubgraphs ? SUBP : COMMP);
 
   // first, do parameter crossover within the LCS
   for (int i = 0; i < cfg1->numPrototypes(); i++) {
@@ -1729,43 +1687,29 @@ void doTaskParamXover(configuration *cfg1, configuration *cfg2) {
   }
 }
 
+/** Gives two parameters the range that includes those of both, and enough bits
+ * for the better resolution of the two. */
 void matchParameterRanges(param *p1, param *p2) {
-  if (p1->bits != p2->bits || p1->min != p2->min || p2->max != p2->max) {
-    // range, resolution are not identical
-    double min, max, res1, res2;
+  if (p1->bits == p2->bits && p1->min == p2->min && p1->max == p2->max) return;
 
-    if (p1->min < p2->min)
-      min = p1->min;
-    else
-      min = p2->min;
+  const double min = std::min(p1->min, p2->min);
+  const double max = std::max(p1->max, p2->max);
+  unsigned long bits = std::max(p1->bits, p2->bits);
+  for (const param *p : {p1, p2}) {
+    const double range = p->max - p->min;
+    if (range <= 0) continue;  // a single value
+    // the small factor is for rounding
+    const double steps = (max - min) / range * (1UL << p->bits) * (1 - 1e-9);
+    while (bits < 30 && (1UL << bits) < steps) bits++;
+  }
 
-    if (p1->max > p2->max)
-      max = p1->max;
-    else
-      max = p2->max;
-
-    res1 = (p1->max - p1->min) / (2 << p1->bits);
-    res2 = (p1->max - p1->min) / (2 << p1->bits);
-
-    if (res2 < res1) res1 = res2;
-
-    // compute desired resolution
-    int desiredSize = (int)((max - min) / res1);
-    int size, nbits;
-
-    // compute number of bits needed to achieve the desired resolution
-    for (size = 2, nbits = 0; size < desiredSize; size <<= 1, nbits++)
-      ;
-
-    // reset range, # bits for both parameters
-    p1->min = min;
-    p1->max = max;
-    p1->bits = nbits;
-    p1->computeIval();
-
-    p2->min = min;
-    p2->max = max;
-    p2->bits = nbits;
-    p2->computeIval();
+  for (param *p : {p1, p2}) {
+    p->computeVal();  // computeIval() needs it, and doesn't set it if min ==
+                      // max
+    p->min = min;
+    p->max = max;
+    p->bits = bits;
+    p->computeIval();
+    p->computeVal();
   }
 }

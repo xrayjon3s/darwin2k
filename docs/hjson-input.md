@@ -233,7 +233,7 @@ components: [
   }
 ]
 
-# terrainMaterial::readParams() does not read any of these yet.
+# terrainMaterial::readParams() only reads materialType.
 sandyMaterial: {
   materialType: SOIL
   grainSize_m: 1e-6

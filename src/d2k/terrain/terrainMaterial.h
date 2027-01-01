@@ -35,7 +35,7 @@ class terrainMaterial : public synObject {
   //@{
 
   /// Type of material
-  int materialType;
+  int materialType = SOIL;
 
   //@}
 
@@ -90,8 +90,10 @@ class terrainMaterial : public synObject {
    */
   double computeMaximumTraction(double area, double force) { return force; }
 
-  /* reads parameters; called by terrainModel::init */
-  virtual int readParams(paramParser *p) { return 1; }
+  /** Reads parameters; called by terrainModel::readParams().
+   * <ul><li> materialType - "ROCK", "SOIL" (the default), or "SNOW"</ul>
+   */
+  virtual int readParams(paramParser *p);
 };
 
 #endif /* INCterrainMaterial_h */

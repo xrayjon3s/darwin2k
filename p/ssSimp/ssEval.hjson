@@ -41,8 +41,6 @@ pathEvaluator: {
   baseCost: 1.0
   chainCost: 1.0
   simChainCost: 1.0
-  posThresh_m: [0.1, 0.001, 0.001]
-  orientationThresh_deg: [1, 0.1, 0.01]
   originPos_m: [0.0, 0.0, 0.0]
   originOrientation: [1.0, 0.0, 0.0, 0.0]
 }

@@ -1,6 +1,9 @@
 #include "d2k_fixture.h"
 
 #include <terrain.h>
+#include <paramParser.h>
+
+#include <fstream>
 
 namespace {
 
@@ -65,6 +68,23 @@ TEST_F(TerrainTest, SeededRocksAreReproducible) {
     ASSERT_EQ(isize(a[i]->pts), isize(b[i]->pts));
     ExpectNear(a[i]->pts[0], b[i]->pts[0], 0);
   }
+}
+
+TEST(TerrainMaterialTest, ReadsType) {
+  const std::string name = testing::TempDir() + "d2k_material.hjson";
+  std::ofstream(name) << "rock: {materialType: \"ROCK\"}\nother: {}\n";
+  paramParser parser;
+  ASSERT_TRUE(parser.parseFile(name.c_str()));
+  terrainMaterial rock, other;
+  ASSERT_TRUE(parser.pushContext("rock"));
+  EXPECT_TRUE(rock.readParams(&parser));
+  parser.popContext();
+  ASSERT_TRUE(parser.pushContext("other"));
+  EXPECT_TRUE(other.readParams(&parser));
+  parser.popContext();
+  EXPECT_EQ(rock.materialType, terrainMaterial::ROCK);
+  EXPECT_EQ(other.materialType, terrainMaterial::SOIL);
+  remove(name.c_str());
 }
 
 }  // namespace
