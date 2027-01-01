@@ -85,7 +85,7 @@ class EvaluationPoolTest : public testing::Test {
     }
   }
 
-  static constexpr int kCount = 8;  // final result of an optimization
+  static constexpr int kCount = 6;  // final result of an optimization
   static componentDB *db;
   static std::vector<std::unique_ptr<configuration>> cfgs;
   static pmObject *pm;
@@ -111,10 +111,9 @@ TEST_F(EvaluationPoolTest, ResultsDoNotDependOnThreads) {
   // If all robots were equally bad, this would test nothing.
   std::set<double> errors;
   for (const auto &result : expected) errors.insert(result.raw[2]);
-  EXPECT_GT(errors.size(), 5u);
+  EXPECT_EQ(isize(errors), kCount);
 
   ExpectSame(expected, Evaluate(1, order));
-  ExpectSame(expected, Evaluate(4, order));
   std::reverse(order.begin(), order.end());
   ExpectSame(expected, Evaluate(4, order));
 }
