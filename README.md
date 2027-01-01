@@ -109,8 +109,9 @@ d2k check robot.cfg.hjson --params simulation.hjson
 d2k evaluate pm.hjson simulation.hjson robot.cfg.hjson
 ```
 
-`python/darwin2k.py` does the same from Python.  [docs/agents.md](docs/agents.md)
-describes both.
+`python/darwin2k.py` does the same from Python, and `python/darwin2k_mcp.py` is
+an MCP server for agents such as Claude.  [docs/agents.md](docs/agents.md)
+describes them.
 
 ## Optimization with several threads or computers
 
