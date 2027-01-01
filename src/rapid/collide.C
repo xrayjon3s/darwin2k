@@ -40,6 +40,7 @@
 \**************************************************************************/
 
 
+#include <memory>
 #include "RAPID_version.h"
 
 static char rapidtag_data[] = "RAPIDTAG  file: " __FILE__ "    date: " __DATE__ "    time: " __TIME__;
@@ -68,6 +69,8 @@ thread_local int RAPID_num_contacts;
 
 thread_local int RAPID_num_cols_alloced = 0;
 thread_local collision_pair *RAPID_contact = 0;
+// owns RAPID_contact, so that it is deleted when the thread ends
+static thread_local std::unique_ptr<collision_pair[]> contact_owner;
 
 int add_collision(int id1, int id2);
 
@@ -298,7 +301,8 @@ add_collision(int id1, int id2)
 {
   if (!RAPID_contact)
     {
-      RAPID_contact = new collision_pair[10];
+      contact_owner.reset(new collision_pair[10]);
+      RAPID_contact = contact_owner.get();
       if (!RAPID_contact) 
 	{
 	  return RAPID_ERR_COLLIDE_OUT_OF_MEMORY;
@@ -317,7 +321,7 @@ add_collision(int id1, int id2)
       RAPID_num_cols_alloced *= 2;
       
       for(int i=0; i<RAPID_num_contacts; i++) t[i] = RAPID_contact[i];
-      delete [] RAPID_contact;
+      contact_owner.reset(t);
       RAPID_contact = t;
     }
   
