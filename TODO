@@ -1,14 +1,6 @@
 Priority:
 - fix payload stuff
 - more dynamic lib docs
-- joints with dry friction do not stick: joint::setDynamicValues() drops the
-  friction below vtol, so a joint pushed with less than its friction chatters
-  around vtol and the solver takes tiny steps (the hexapod's lead screws made
-  its demo 4 times slower).  jointStictionConstraint could hold the joint, once
-  csolve respects the force limits of bilateral constraints
-- the constraint solver rejects some steps ("no impulses needed", "unable to
-  compute or apply impulse") if a joint rests on its limit and other constraints
-  hold it, too: tests/golden/mtest/planar-pin-*
 - the demos walker and sky only work with addJointLimitConstraints: 0; some
   joints go far past their limits
 - the robot of the sky demo only does the first of the three tubes: optimize one

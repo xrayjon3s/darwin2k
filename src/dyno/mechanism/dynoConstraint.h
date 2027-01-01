@@ -247,6 +247,10 @@ class constraint : public dynoObject {
   /// indicates whether the constraint is in a system
   int inSystem;
 
+  /** Whether the constraint can stop a motion at once. Forces with a limit,
+   * such as friction, can't. */
+  virtual int transmitsImpulse(void) const { return 1; }
+
   /// position coefficient for computing corrective accelerations
   double kp;
 
@@ -886,8 +890,12 @@ class simpleJointConstraint : public bconstraint {
 };
 
 //######################################################################
-// jointStictionConstraint - bilateral, limited constraint that
-//   models stiction
+// jointStictionConstraint - holds a joint that (almost) doesn't move, as long
+//   as that needs no more than its dry friction.  The constraintSolver
+//   doesn't know the limit: mechanism::computeAccelerationFromTorque()
+//   releases the joints that need more, and applies their friction.
+//   A joint that moves faster than vtol has friction by itself; see
+//   joint::setDynamicValues().
 //######################################################################
 class jointStictionConstraint : public bconstraint {
   friend class mechanism;
@@ -895,11 +903,11 @@ class jointStictionConstraint : public bconstraint {
  public:
   svTripleResult *adiff;  // sval eqn for acc difference
   joint *jt;
-  double fmax;
+  double fmax;  // < 0: use the joint's dryFriction
   int jdim;
   vector coef;
   double vtol;
-  double currentF;
+  int slip;  // the direction of the friction of a released joint, or 0
   part *p1, *p2;
 
   MAKE_COVER_FUNCTIONS(jointStictionConstraint);
@@ -910,8 +918,16 @@ class jointStictionConstraint : public bconstraint {
     jt = NULL;
     vtol = 1e-3;
     jdim = Jdim;
+    fmax = -1;
+    slip = 0;
   }
-  jointStictionConstraint(joint *jt, double fmax, int Jdim = 0);
+  jointStictionConstraint(joint *jt, double fmax = -1, int Jdim = 0);
+
+  double maxFriction(void) const {
+    return fmax < 0 ? jt->dryFriction(jdim) : fmax;
+  }
+  int transmitsImpulse(void) const { return 0; }
+  int needsImpulse(int i) { return 0; }
 
   // inherited methods
   inline int dim(void) const { return 1; }
@@ -928,10 +944,6 @@ class jointStictionConstraint : public bconstraint {
     return 1;
   }
 
-  inline int satisfied(const vector &a, const vector &f, int j) {
-    if (fabs(jt->vel(jdim)) > vtol) return 1;
-    return bconstraint::satisfied(a, f, j);
-  }
   int createConstraintEquations(void);
 
   // no svals for this constraint, so these methods are trivial
@@ -943,7 +955,9 @@ class jointStictionConstraint : public bconstraint {
   }
   inline int updateFlags(void) { return 1; }
   int resize(int newSize);
-  inline int correctDrift(int i) const { return 0; }
+  // it stops the joint where it is
+  inline int correctDrift(int i) const { return 1; }
+  double computeCorrection(int i, int includeVel) { return -kv * Cdot(i); }
   inline int violated(void) { return 0; }
 
   const linkForceRecord *getForces(void);
@@ -1581,6 +1595,7 @@ class constraintSolver : public synObject {
       a,                                  // constraint acceleration
       da,                                 // change in acceleration
       b,                                  // constant vector in a = A*f + b
+      cc,                                 // corrective accelerations, in b
       bc,                                 // temp variable
       v1,                                 // likewise
       x,                                  // ditto
@@ -1597,12 +1612,14 @@ class constraintSolver : public synObject {
       Af;                    // used by computeAf()
   int n;                     // total number of constraint dimensions
   std::vector<int> ignored;  // rows/columns to ignore
-  std::vector<int> driveForce;  // driveForce[i] = 1 -> driving f(i) to zero
-  std::vector<int> sign;        // direction of force; used in computeFDirection
-  int nullspaceCurrent;         // 1 iff NS and PNS are up-to-date
-  int bilateralOnly;            // 1 iff there are only bilateral constraints
-  int failedCount;              // # times driveToZero has failed
-  int useLUD;                   // indicates whether LUD or SVD is used
+  std::vector<int> dropCorrection;  // don't correct errors of these rows
+  std::vector<int> unreachable;     // these rows can't be satisfied
+  std::vector<int> driveForce;      // driveForce[i] = 1 -> driving f(i) to zero
+  std::vector<int> sign;  // direction of force; used in computeFDirection
+  int nullspaceCurrent;   // 1 iff NS and PNS are up-to-date
+  int bilateralOnly;      // 1 iff there are only bilateral constraints
+  int failedCount;        // # times driveToZero has failed
+  int useLUD;             // indicates whether LUD or SVD is used
   std::vector<constraint *> constraintFromIndex;  // maps index to constraint
 
   constraintSolver(void) {
@@ -1641,6 +1658,10 @@ class constraintSolver : public synObject {
   */
   virtual int verifyForces(void);
   virtual int driveToZero(std::vector<int> &U, int &gaveUp);
+  bool dropCorrections(void);
+  bool ignoreUnreachable(const std::vector<int> &U);
+  bool isSatisfied(constraint *c, int j);
+  void resetSets(void);
   virtual void computeAf(std::vector<int> &D);
   virtual int computeFDirection(std::vector<int> &U);
   virtual double maxStep(std::vector<int> &U, int &limitIndex, int &limited);
@@ -1650,6 +1671,10 @@ class constraintSolver : public synObject {
   int solveSystem(const matrix &A, vector &x, const vector &b,
                   const std::vector<int> &ignored);
 };
+
+/** adds a jointStictionConstraint for each joint of m that has dry friction and
+ * one degree of freedom.  m must already be in a dynamicSystem. */
+int addJointStiction(mechanism *m);
 
 /** adds limitConstraints to m for the joint DOFs that have limits.
  * if jointConstraints is non-NULL, any limitConstraints created
@@ -1683,11 +1708,9 @@ inline int limitConstraint::setDynamicValues(void) {
 }
 
 inline int jointStictionConstraint::setDynamicValues(void) {
-  if (fabs(jt->vel(jdim)) > vtol) {
-    active = 0;
-  } else {
-    active = 1;
-  }
+  Cdot(0) = jt->vel(jdim);
+  active =
+      !slip && fabs(Cdot(0)) < vtol && maxFriction() > 0 && !jt->isLocked(jdim);
   return 1;
 }
 

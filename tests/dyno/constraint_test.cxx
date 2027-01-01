@@ -115,20 +115,126 @@ TEST_P(ConstraintTest, CoupledJointsMoveTogether) {
   EXPECT_NEAR(m->getJoint(0)->pos(0), m->getJoint(1)->pos(0), 1e-4);
 }
 
-// FIXME: The solver ignores the limit of the force if there are only bilateral
-// constraints, so the joint never slips.
-TEST_P(ConstraintTest, StictionHoldsJoint) {
-  mechanism *m = AddAssembly(MakeArm(1), mechanism::FIXED_BASE);
-  joint *jt = m->getJoint(0);
-  jt->vtol(0) = 1e-3;
-  auto stiction = std::make_unique<jointStictionConstraint>(jt, 0.5);
-  EXPECT_EQ(stiction->maxForce[0], 0.5);
-  EXPECT_EQ(stiction->minForce[0], -0.5);
-  ASSERT_TRUE(ds->addObject(std::move(stiction)));
-  vector torque = MakeVector({0.4});
-  ds->addObject(std::make_unique<dofInfluence>(m, &torque));
+// A joint with an inertia of I about its axis, and dry friction.
+class StictionTest : public ConstraintTest {
+ protected:
+  // without gravity
+  joint *AddJoint(double friction, double commanded) {
+    std::unique_ptr<mechanism> owned =
+        assembly::connectParts(MakeArm(1), mechanism::FIXED_BASE, SO_ERRORS);
+    mechanism *m = owned.get();
+    joint *jt = m->getJoint(0);
+    jt->vtol(0) = 1e-3;
+    jt->checkSignChanges = 1;
+    // the equations only include friction that is there from the start
+    jt->dryFriction(0) = friction;
+    EXPECT_TRUE(ds->addMechanism(std::move(owned)));
+    EXPECT_TRUE(addJointStiction(m));
+    torque.resize(1);
+    torque(0) = commanded;
+    ds->addObject(std::make_unique<dofInfluence>(m, &torque));
+    SetTolerance(1e-7);
+    return jt;
+  }
+  vector torque;
+};
+
+TEST_P(StictionTest, HoldsJoint) {
+  joint *jt = AddJoint(0.5, 0.49);
   Simulate(0.2);
-  EXPECT_NEAR(jt->pos(0), 0, 1e-6);
+  EXPECT_NEAR(jt->pos(0), 0, 1e-9);
+  torque(0) = -0.49;
+  Simulate(0.2);
+  EXPECT_NEAR(jt->pos(0), 0, 1e-9);
+}
+
+TEST_P(StictionTest, SlipsAboveFriction) {
+  for (int sign : {-1, 1}) {
+    SCOPED_TRACE(sign);
+    double pos[2];
+    for (int stick = 0; stick < 2; stick++) {
+      ds = std::make_unique<dynamicSystem>();
+      // the same motion without friction, with the rest of the torque
+      joint *jt = stick ? AddJoint(0.5, sign * 0.7) : AddJoint(0, sign * 0.2);
+      Simulate(0.1);
+      pos[stick] = jt->pos(0);
+    }
+    EXPECT_GT(sign * pos[0], 1e-3);
+    EXPECT_NEAR(pos[1], pos[0], 1e-3 * fabs(pos[0]));
+  }
+}
+
+TEST_P(StictionTest, StopsAndStaysStopped) {
+  joint *jt = AddJoint(0.5, 0.3);
+  jt->vel(0) = 0.2;
+  jt->mech->updateSystemVelFromMech();
+  Simulate(0.5);
+  const double pos = jt->pos(0);
+  EXPECT_GT(pos, 1e-4);
+  const int steps = ds->getSolver()->numTotalSteps;
+  Simulate(0.5);
+  // the rest of the velocity, which is less than vtol, decays
+  EXPECT_NEAR(jt->pos(0), pos, 1e-4);
+  EXPECT_NEAR(jt->vel(0), 0, 1e-5);
+  // it doesn't chatter
+  EXPECT_LT(ds->getSolver()->numTotalSteps - steps, 200);
+}
+
+// Each joint of a hanging chain needs a different torque to stay as it is.
+TEST_P(StictionTest, JointsStickOrSlipIndependently) {
+  mechanism *m = AddAssembly(MakeArm(4), mechanism::FIXED_BASE,
+                             AxisAngle(triple(1, 2, 3), 0.8));
+  AddGravity();
+  for (int i = 0; i < 4; i++) {
+    m->getJoint(i)->dryFriction(0) = 4;
+    m->getJoint(i)->vtol(0) = 1e-3;
+  }
+  ASSERT_TRUE(addJointStiction(m));
+  Simulate(1e-4, 1e-4);
+  int moving = 0;
+  for (int i = 0; i < 4; i++) {
+    const double acc = m->acc(i);
+    if (fabs(acc) > 1e-2) moving++;
+  }
+  EXPECT_GT(moving, 0);
+  EXPECT_LT(moving, 4);
+}
+
+// The limit and friction hold the same joint, but the limit also corrects the
+// position.
+TEST_P(StictionTest, JointRestsOnLimit) {
+  joint *jt = AddJoint(0.5, 0.3);
+  jt->max(0) = -1e-3;
+  ASSERT_TRUE(ds->addObject(std::make_unique<limitConstraint>(jt)));
+  Simulate(0.2);
+  EXPECT_NEAR(jt->pos(0), 0, 2e-3);
+  torque(0) = 2;
+  Simulate(0.2);
+  EXPECT_NEAR(jt->pos(0), 0, 2e-3);
+  torque(0) = -2;
+  Simulate(0.1);
+  EXPECT_LT(jt->pos(0), -0.05);
+}
+
+// Friction has no effect during an impact.
+TEST_P(StictionTest, DoesNotTransmitImpulse) {
+  double vel[2];
+  for (int stick = 0; stick < 2; stick++) {
+    ds = std::make_unique<dynamicSystem>();
+    mechanism *m = AddAssembly(MakeArm(3), mechanism::FIXED_BASE);
+    for (int i = 0; i < 3; i++) m->getJoint(i)->vtol(0) = 1e-3;
+    m->getJoint(2)->dryFriction(0) = stick ? 1e-3 : 0;
+    ASSERT_TRUE(addJointStiction(m));
+    joint *jt = m->getJoint(1);  // parallel to the next one
+    jt->max(0) = 0.01;
+    ASSERT_TRUE(ds->addObject(std::make_unique<limitConstraint>(jt)));
+    jt->vel(0) = 1;
+    m->updateSystemVelFromMech();
+    Simulate(0.02, 0.001);
+    vel[stick] = m->getJoint(2)->vel(0);
+  }
+  EXPECT_GT(fabs(vel[0]), 0.1);
+  EXPECT_NEAR(vel[1], vel[0], 0.02 * fabs(vel[0]));
 }
 
 TEST_P(ConstraintTest, RemovedConstraintNoLongerActs) {
@@ -616,6 +722,10 @@ TEST_F(AgreementTest, Contacts) {
   }
 }
 
+INSTANTIATE_TEST_SUITE_P(Algorithms, StictionTest, ::testing::Bool(),
+                         [](const ::testing::TestParamInfo<bool> &info) {
+                           return info.param ? "Featherstone" : "Matrix";
+                         });
 INSTANTIATE_TEST_SUITE_P(Algorithms, ConstraintTest, ::testing::Bool(),
                          [](const ::testing::TestParamInfo<bool> &info) {
                            return info.param ? "Featherstone" : "MassMatrix";
