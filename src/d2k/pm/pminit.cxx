@@ -133,6 +133,11 @@ int readParameters(pmParameters *params) {
     logError("readParameters");
     logPrintf("  the parameter file has no metrics\n");
     retval = 0;
+  } else if (params->numMetrics > metricSpecifierList::MAX) {
+    logError("readParameters");
+    logPrintf("  the parameter file has %d metrics, but at most %d work\n",
+              params->numMetrics, metricSpecifierList::MAX);
+    retval = 0;
   }
   if (!parser.getInt("numTaskParams", params->numTaskParams)) {
     logError("readParameters");

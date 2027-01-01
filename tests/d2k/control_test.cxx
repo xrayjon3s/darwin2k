@@ -139,6 +139,27 @@ TEST_F(ControlTest, PositionModeIntegratesError) {
   EXPECT_NEAR(c.errorI, 0.2 * 1, 1e-9);
 }
 
+TEST_F(ControlTest, PositionModeTimesOutOnlyAwayFromGoal) {
+  for (int verbose : {SO_NONE, SO_DEBUG}) {
+    singleJointController c;
+    ASSERT_TRUE(c.init(jt));
+    c.verboseLevel = verbose;
+    c.thresh = 0.01;
+    testing::internal::CaptureStdout();
+    c.setPositionCommand(jt->pos(0) + 0.2, 0.5);
+    c.computeTorqueCommand(0, 0.01);
+    EXPECT_EQ(c.status, CTRL_ACTIVE);
+    c.computeTorqueCommand(1, 0.01);
+    EXPECT_EQ(c.status, CTRL_ERROR);
+
+    c.setPositionCommand(jt->pos(0), 0.5);
+    c.computeTorqueCommand(0, 0.01);
+    c.computeTorqueCommand(1, 0.01);
+    EXPECT_EQ(c.status, CTRL_DONE);
+    testing::internal::GetCapturedStdout();
+  }
+}
+
 class PidTest : public D2kTest {};
 
 // The integral must not depend on how often the controller runs, nor on the
@@ -258,6 +279,29 @@ TEST_P(SriTest, DampsWhenManipulabilityDropsSuddenly) {
   // It doesn't drop any further.
   Solve(jacobian(elbow), dx);
   EXPECT_EQ(singular, 0);
+}
+
+// mu has the same meaning for both ways: the smallest allowed ratio between
+// the products of the singular values in two steps.
+TEST_P(SriTest, MuLimitsDropOfManipulability) {
+  const vector dx = MakeVector({1, 0});
+  Solve(MakeMatrix(2, 2, {1, 0, 0, 1}), dx);
+  Solve(MakeMatrix(2, 2, {1, 0, 0, 0.11}), dx);
+  EXPECT_EQ(singular, 0);
+  EXPECT_NEAR(omega, 0.11, 1e-9);
+  Solve(MakeMatrix(2, 2, {1, 0, 0, 0.11 * 0.09}), dx);
+  EXPECT_EQ(singular, 1);
+}
+
+TEST_P(SriTest, LockedJointsDoNotMove) {
+  matrix j = MakeMatrix(2, 3, {1, 0, 1, 0, 2, 0});
+  vector dx = MakeVector({1, 2});
+  const int locked[] = {1, 0, 0};
+  const vector dq =
+      computeSRIJointDiffs(&j, dx, omega, 0.1, 0.0003, singular, has_nullspace,
+                           &nullspace, locked, NULL, 0);
+  EXPECT_EQ(singular, 0);
+  ExpectNear(dq, MakeVector({0, 1, 1}), 1e-9);
 }
 
 // The same, but the elbow straightens slowly.

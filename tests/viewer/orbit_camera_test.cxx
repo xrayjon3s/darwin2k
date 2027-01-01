@@ -37,6 +37,18 @@ TEST_F(OrbitCameraTest, ViewMatrixHasEyeAtOriginAndLooksAlongMinusZ) {
   expectNear(transformPoint(view, {1, 0, 3}), {0, 1, -5});
 }
 
+TEST_F(OrbitCameraTest, MoveByKeepsDirection) {
+  const Vec3 before = project(camera, {1.5, 0, 2.5});
+  camera.moveBy({3, 4, -1});
+  expectNear(camera.eye(), {4, -1, 1});
+  expectNear(project(camera, {4.5, 4, 1.5}), before);
+  // moving the camera is the same as moving the world the other way
+  camera.moveBy({-3, -4, 1});
+  const Mat4 m = camera.viewMatrix() * translation({-3, -4, 1});
+  camera.moveBy({3, 4, -1});
+  for (int i = 0; i < 16; i++) EXPECT_NEAR(m[i], camera.viewMatrix()[i], 1e-9);
+}
+
 TEST_F(OrbitCameraTest, ProjectionCoversFieldOfView) {
   camera.fov = 90;
   // At a distance of 5, the image is 10 high.

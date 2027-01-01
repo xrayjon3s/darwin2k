@@ -142,8 +142,9 @@ class metricSpecifier {
 
 class metricSpecifierList {
  public:
+  enum { MAX = 30 };
   int numMetrics;
-  metricSpecifier specs[30];
+  metricSpecifier specs[MAX];
 };
 
 const char *metricModeName(stateDependentMetric::statMode m);

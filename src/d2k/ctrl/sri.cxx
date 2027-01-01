@@ -124,17 +124,26 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
   }
 
   if (!useSVDforSRI || singular || poseLambda > 0) {
+    matrix unlocked(*J);  // locked joints don't move
+    for (int i = 0; locked && i < J->ncols(); i++) {
+      if (!locked[i]) continue;
+      for (int j = 0; j < J->nrows(); j++) unlocked(j, i) = 0;
+    }
     matrix Jt;
-    transpose(Jt, *J);
+    transpose(Jt, unlocked);
     matrix JJt;
-    mmult(JJt, *J, Jt);
+    mmult(JJt, unlocked, Jt);
     matrix JJtInv;
 
     if (!useSVDforSRI) {
-      // need to compute inverse now to get omega, the determinant of J J';
-      // doSVD() computes the product of the singular values of J instead
+      // need to compute inverse now to get omega; it is the product of the
+      // singular values of J, as for doSVD(), and so the square root of the
+      // determinant of J J'
       // (inverse() leaves omega alone if it fails, which is no error here)
-      if (!inverse(JJtInv, JJt, unusedOutput, &omega, MATRIX_TOL, 0))
+      const bool regular =
+          inverse(JJtInv, JJt, unusedOutput, &omega, MATRIX_TOL, 0);
+      omega = sqrt(std::max(omega, 0.0));
+      if (!regular)
         singular = 1;
       else if (lastOmega < 0)
         lastOmega = omega;  // first time

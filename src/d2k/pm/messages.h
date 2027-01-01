@@ -88,7 +88,7 @@ int unpackCfgMessage(const std::string &data, cfgMsgData *msg);
 /// the metrics of a configuration
 class evaluationResult {
  public:
-  enum { MAX = sizeof(metricSpecifierList::specs) / sizeof(metricSpecifier) };
+  enum { MAX = metricSpecifierList::MAX };
   int id;           // cfg id
   int numMetrics;   // # metrics actually used
   double raw[MAX];  // raw fitness values

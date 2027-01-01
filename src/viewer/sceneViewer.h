@@ -53,7 +53,9 @@ struct SceneSettings {
   bool smoothShading = true;
   bool drawWorldAxes = false;
 
-  /// move the camera along with the robot
+  /** attach the camera to the robot, so that it also turns with it; eyePos,
+   * lookAt, and vup are in the coordinates of the robot's base then
+   */
   bool relativeToBase = false;
   bool displayConnectionForces = false;
   double forceScale = 0.1, momentScale = 0.1;
@@ -94,8 +96,13 @@ class SceneViewer {
   /// adds lines, optionally drawn over everything else
   void addLines(LineFunction lines, bool onTop = false);
 
-  /// sets what the camera follows if settings.relativeToBase is set
-  void setBase(PoseFunction pose) { base_ = std::move(pose); }
+  /// sets what the camera can follow, or be attached to
+  void setBase(PoseFunction pose);
+
+  /** Moves the camera along with the base, without turning it. The view doesn't
+   * change when this is switched on or off.
+   */
+  void follow(bool on);
 
   /// adds a section to the panel; draw makes the ImGui calls
   void addSection(const std::string &title, std::function<void(void)> draw);
@@ -138,6 +145,12 @@ class SceneViewer {
     std::function<void(void)> draw;
   };
 
+  /// how far the camera has followed the base
+  Vec3 followOffset(void) const;
+
+  /// from the coordinates of the world to those of the camera's position
+  Mat4 worldToCameraFrame(void) const;
+
   /// bounds of everything but lines, in the coordinates of the camera's view
   Bounds sceneBounds(void) const;
 
@@ -163,6 +176,10 @@ class SceneViewer {
   std::vector<Lines> lines_;
   std::vector<Section> sections_;
   PoseFunction base_;
+  bool follow_ = false;
+  Vec3 baseStart_ = {};         // where the base was in setBase()
+  Vec3 followStart_ = {};       // where it was when the camera began to follow
+  Vec3 lastFollowOffset_ = {};  // in the last frame
   int nextId_ = 1;
   double time_ = 0;
   bool hasSimulation_ = true;

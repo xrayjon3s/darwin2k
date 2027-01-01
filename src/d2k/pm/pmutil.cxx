@@ -773,7 +773,7 @@ void pmObject::fillFromCurrentPopulation(void) {
       configuration *cfg2;
       parentID1 = cfg1->id;
 
-      if (params.reuseEmbryos && (randomInteger() & 1 == 1)) {
+      if (params.reuseEmbryos && (randomInteger() & 1)) {
         int whichEmbryo = randomInteger() % isize(embryos);
         cfg2 = embryos[whichEmbryo].get();
       } else {

@@ -193,12 +193,8 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
 }
 
 int baseModule::computeLimitGradient(vector &v, int offset) {
-  int i;
-
-  for (i = 0; i < v.size(); i++) {
-    v(i + offset) = 0;
-  }
-
+  // a base has no limits, and configuration::computeLimitGradient() starts
+  // with zeros
   return 1;
 }
 
