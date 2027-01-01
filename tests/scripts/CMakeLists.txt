@@ -6,3 +6,5 @@ endif()
 
 add_test(NAME scripts.to_hjson
   COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/to_hjson_test.py)
+add_test(NAME scripts.tools
+  COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools_test.py)
