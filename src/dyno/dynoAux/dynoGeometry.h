@@ -56,7 +56,7 @@ class triple;
 
 const double geomMinDim = 0.001;
 const double geomCollGap = 0.001;
-extern int lowDetailTubeNumSides;
+extern thread_local int lowDetailTubeNumSides;
 
 /** @name dynoGeometry.h
  * @memo Convenience functions for creating link geometry.

@@ -72,14 +72,15 @@ int parseGlobals(paramParser *p);
 //
 //////////////////////////////////////////////////////////////////////
 
-extern int gldispVerboseLevel;      // GL display
-extern int synIvDispVerboseLevel;   // Inventor display
-extern int dynamicVerboseLevel;     // dynamic equations
-extern int cfgVerboseLevel;         // general configuration stuff
-extern int moduleVerboseLevel;      // modules
-extern int constraintVerboseLevel;  // constraints
-extern int componentVerboseLevel;   // components (motors, gearheads, etc)
-extern int metricVerboseLevel;      // for metrics
+extern thread_local int gldispVerboseLevel;      // GL display
+extern thread_local int synIvDispVerboseLevel;   // Inventor display
+extern thread_local int dynamicVerboseLevel;     // dynamic equations
+extern thread_local int cfgVerboseLevel;         // general configuration stuff
+extern thread_local int moduleVerboseLevel;      // modules
+extern thread_local int constraintVerboseLevel;  // constraints
+extern thread_local int
+    componentVerboseLevel;  // components (motors, gearheads, etc)
+extern thread_local int metricVerboseLevel;  // for metrics
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -97,24 +98,30 @@ extern int metricVerboseLevel;      // for metrics
 // how modules, parts, and links fit together, as they add extra
 // distance between the indicated types of connections.  Values <= 0
 // are not used.
-extern double MECHpartConnectionDist;
-extern double MECHmoduleConnectionDist;
-extern double MECHjointConnectionDist;
+extern thread_local double MECHpartConnectionDist;
+extern thread_local double MECHmoduleConnectionDist;
+extern thread_local double MECHjointConnectionDist;
 
 //////////////////////////////////////////////////////////////////////
 //
 // simulation stuff
 //
 //////////////////////////////////////////////////////////////////////
-extern double simTime;                // global simulation time
-extern int preventInitialPose;        // when 1, all joints start in middle
-extern double jointGlobalVtol;        // velocity threshold for "not moving"
-extern int addDynamicJointFriction;   // include dynamic joint friction?
-extern int addStaticJointFriction;    // include static joint friction?
-extern int useKinematicFriction;      // include friction in power & torque
-                                      // calculations for kinematic sim?
-extern int addJointLimitConstraints;  // add constraints for joint limits?
-extern int useSVDforSRI;              // use SVD or inverse for SRI?
+extern thread_local double simTime;  // global simulation time
+extern thread_local int
+    preventInitialPose;  // when 1, all joints start in middle
+extern thread_local double
+    jointGlobalVtol;  // velocity threshold for "not moving"
+extern thread_local int
+    addDynamicJointFriction;  // include dynamic joint friction?
+extern thread_local int
+    addStaticJointFriction;  // include static joint friction?
+extern thread_local int
+    useKinematicFriction;  // include friction in power & torque
+                           // calculations for kinematic sim?
+extern thread_local int
+    addJointLimitConstraints;          // add constraints for joint limits?
+extern thread_local int useSVDforSRI;  // use SVD or inverse for SRI?
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -123,8 +130,8 @@ extern int useSVDforSRI;              // use SVD or inverse for SRI?
 // number.  A value < 0 disables a breakpoint.
 //
 //////////////////////////////////////////////////////////////////////
-extern int constraintDebugCount;
-extern int constraintBreakpoint;
+extern thread_local int constraintDebugCount;
+extern thread_local int constraintBreakpoint;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -134,9 +141,9 @@ extern int constraintBreakpoint;
 //////////////////////////////////////////////////////////////////////
 
 // constraints
-extern int constraintUseCorrections;
-extern int constraintApplyImpulses;
-extern int constraintComputeForces;
-extern int constraintUseIter;
+extern thread_local int constraintUseCorrections;
+extern thread_local int constraintApplyImpulses;
+extern thread_local int constraintComputeForces;
+extern thread_local int constraintUseIter;
 
 #endif /* INCglobals_h */

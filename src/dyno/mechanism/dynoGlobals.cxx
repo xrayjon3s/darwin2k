@@ -53,40 +53,40 @@
 // Global variables
 //
 //////////////////////////////////////////////////////////////////////
-int dynamicVerboseLevel = SO_ERRORS;
-int constraintVerboseLevel = SO_ERRORS;
-int svalVerboseLevel = SO_WARNINGS;
-int solverVerboseLevel = SO_WARNINGS;
-int dsVerboseLevel = SO_WARNINGS;
-int collisionVerboseLevel = SO_WARNINGS;
+thread_local int dynamicVerboseLevel = SO_ERRORS;
+thread_local int constraintVerboseLevel = SO_ERRORS;
+thread_local int svalVerboseLevel = SO_WARNINGS;
+thread_local int solverVerboseLevel = SO_WARNINGS;
+thread_local int dsVerboseLevel = SO_WARNINGS;
+thread_local int collisionVerboseLevel = SO_WARNINGS;
 
-int featherstoneBreakpoint = -1;
-int useFeatherstone = 0;
-int useFeatherstoneConstraints = 0;
+thread_local int featherstoneBreakpoint = -1;
+thread_local int useFeatherstone = 0;
+thread_local int useFeatherstoneConstraints = 0;
 
-int intersectVerboseLevel = SO_ERRORS;
-int patchVerboseLevel = SO_WARNINGS;
-int patchAverageNormals = 2;
-int patchDebugCount = 0;
-int patchBreakpoint = -1;
-int patchWriteFiles = 0;
+thread_local int intersectVerboseLevel = SO_ERRORS;
+thread_local int patchVerboseLevel = SO_WARNINGS;
+thread_local int patchAverageNormals = 2;
+thread_local int patchDebugCount = 0;
+thread_local int patchBreakpoint = -1;
+thread_local int patchWriteFiles = 0;
 
-double dynoJointVelTol = 1e-2;
+thread_local double dynoJointVelTol = 1e-2;
 
 // constraints
-int constraintUseCorrections = 1;
-int constraintApplyImpulses = 1;
-int constraintComputeForces = 1;
-int constraintBreakpoint = -1;
-int constraintDebugCount = 0;
-int constraintUseIter = 0;
+thread_local int constraintUseCorrections = 1;
+thread_local int constraintApplyImpulses = 1;
+thread_local int constraintComputeForces = 1;
+thread_local int constraintBreakpoint = -1;
+thread_local int constraintDebugCount = 0;
+thread_local int constraintUseIter = 0;
 
 // display
-double MECHpartConnectionDist = -1;
-double MECHmoduleConnectionDist = -1;
-double MECHjointConnectionDist = -1;
-int mechVerboseLevel = SO_WARNINGS;
-int addDisplayPolys = 1;
+thread_local double MECHpartConnectionDist = -1;
+thread_local double MECHmoduleConnectionDist = -1;
+thread_local double MECHjointConnectionDist = -1;
+thread_local int mechVerboseLevel = SO_WARNINGS;
+thread_local int addDisplayPolys = 1;
 
 //////////////////////////////////////////////////////////////////////
 //

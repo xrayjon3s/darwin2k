@@ -54,8 +54,6 @@
 
 DEFINE_CLASS_ID(collisionDetector);
 
-static int currentTriId = 0;
-
 //////////////////////////////////////////////////////////////////////
 //
 // collisionDetector::collisionDetector

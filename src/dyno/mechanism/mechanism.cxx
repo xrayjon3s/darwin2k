@@ -127,7 +127,7 @@
 #include <dynoConstraint.h>
 #include <svd.h>
 
-static int dynamicsCount = 0;
+static thread_local int dynamicsCount = 0;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -3257,16 +3257,15 @@ int mechanism::computeConnectionForces(int AddConstraintForces,
 // Featherstone dynamics stuff
 //////////////////////////////////////////////////////////////////////
 
-static matrix6 tempResult;
-static matrix6 tempIsa;
-static vector6 Is;
-static vector6 tempV;
-static vector6 tempV2;
-static matrix6 Tparent;
-static matrix6 D;
-static matrix6 U;
-static matrix6 K;
-static matrix6 H;
+static thread_local matrix6 tempResult;
+static thread_local matrix6 tempIsa;
+static thread_local vector6 Is;
+static thread_local vector6 tempV;
+static thread_local vector6 tempV2;
+static thread_local matrix6 Tparent;
+static thread_local matrix6 D;
+static thread_local matrix6 U;
+static thread_local matrix6 K;
 
 // assumes X is 6x6 and is the identity, except for lower left 3x3 block
 static void makeTransform(matrix6 &X, const triple &r) {

@@ -45,7 +45,7 @@ const double pointDistThresh = 0.002;  // 2 mm
 const double pointAngThresh = 10.0 * M_PI / 180.0;
 const double pointDistThreshSq = pointDistThresh * pointDistThresh;
 
-static int outputFileIdx = 0;
+static thread_local int outputFileIdx = 0;
 
 void writePatches(int fileIdx, const patchList &patches, tmatrix *wtw);
 

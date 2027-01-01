@@ -40,6 +40,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
+#include <ddRandom.h>
 
 #include <dynamicLibs.h>
 #include <jsonReader.h>
@@ -118,7 +119,7 @@ int readParameters(pmParameters *params) {
       randomSeed = time(NULL);
       logPrintf("Using random seed: %d\n", randomSeed);
     }
-    srand48(randomSeed);
+    seedRandom(randomSeed);
   }  // else no seed is used
 
   parser.getInt("popSize", params->popSize);

@@ -68,8 +68,12 @@ T *copySynObject(const T &object) {
 
 //@{
 
-/// This macro should be used in one source file for every derived class.
-#define DEFINE_CLASS_ID(classname) int classname::staticClassID = -1;
+/** This macro should be used in one source file for every derived class. The
+ * class gets its ID when the program or plugin is loaded, or at the first use
+ * if that is earlier; IDs are positive. So threads that start later only read
+ * them. */
+#define DEFINE_CLASS_ID(classname) \
+  int classname::staticClassID = classname::setStaticClassID();
 
 /** Returns 1 if obj belongs to the specified class (or derived class,
  * if derivedOk is 1 */
@@ -196,13 +200,13 @@ T *copySynObject(const T &object) {
  * the MAKE_COVER_FUNCTIONS documentation for an example. */
 #define DECLARE_PARENT_CLASS(parentClassname)                     \
   inline virtual int isOfType(int typeNum, int derivedOk) const { \
-    if (staticClassID == -1) setStaticClassID();                  \
+    if (staticClassID <= 0) setStaticClassID();                   \
     if (typeNum == staticClassID) return 1;                       \
     if (derivedOk) return parentClassname::isOfType(typeNum, 1);  \
     return 0;                                                     \
   }                                                               \
   inline static int setStaticClassID(void) {                      \
-    if (staticClassID < 0) {                                      \
+    if (staticClassID <= 0) {                                     \
       parentClassname::setStaticClassID();                        \
       staticClassID = nextClassID++;                              \
     }                                                             \
@@ -222,7 +226,7 @@ T *copySynObject(const T &object) {
     return 0;                                                     \
   }                                                               \
   inline static int setStaticClassID(void) {                      \
-    if (staticClassID < 0) {                                      \
+    if (staticClassID <= 0) {                                     \
       parentClass1::setStaticClassID();                           \
       parentClass2::setStaticClassID();                           \
       staticClassID = nextClassID++;                              \
@@ -243,7 +247,7 @@ T *copySynObject(const T &object) {
     return 0;                                                             \
   }                                                                       \
   inline static int setStaticClassID(void) {                              \
-    if (staticClassID < 0) {                                              \
+    if (staticClassID <= 0) {                                             \
       parentClass1::setStaticClassID();                                   \
       parentClass2::setStaticClassID();                                   \
       parentClass3::setStaticClassID();                                   \

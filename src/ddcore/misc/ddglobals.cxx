@@ -5,16 +5,13 @@
 #include <time.h>
 
 // from synObject stuff
+int nextClassID = 1;
 DEFINE_CLASS_ID(synObject);
-int nextClassID;
-
-static int timeInitialized = 0;
-time_t time0;
 
 // matrix stuff
-int ludVerboseLevel = SO_ERRORS;
-int svdVerboseLevel = SO_ERRORS;
-int nullspaceVerboseLevel = SO_ERRORS;
+thread_local int ludVerboseLevel = SO_ERRORS;
+thread_local int svdVerboseLevel = SO_ERRORS;
+thread_local int nullspaceVerboseLevel = SO_ERRORS;
 
 int parseDDGlobals(paramParser *p) {
   int bombOnError = 0;
@@ -35,10 +32,6 @@ int parseDDGlobals(paramParser *p) {
 }
 
 double getSecs(void) {
-  if (!timeInitialized) {
-    time0 = time(NULL);
-    timeInitialized = 1;
-  }
-  time_t t = time(NULL);
-  return difftime(t, time0);
+  static const time_t start = time(NULL);
+  return difftime(time(NULL), start);
 }

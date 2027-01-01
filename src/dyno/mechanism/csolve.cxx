@@ -94,6 +94,7 @@
 #pragma hdrstop
 
 #include <ddglobals.h>
+#include <ddRandom.h>
 #include <svd.h>
 #include <dynoConstraint.h>
 
@@ -1538,7 +1539,7 @@ int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp) {
         logPrintf("no more constraints in U.\n");
       }
       if (isize(G) > 0) {
-        int idx = lrand48() % isize(G);
+        int idx = randomInteger() % isize(G);
         int d = G[idx];
         removeAt(G, idx);
 

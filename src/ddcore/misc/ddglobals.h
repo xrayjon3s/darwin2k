@@ -17,13 +17,13 @@
 //@{
 
 /// amount of debugging output in findNullspace()
-extern int nullspaceVerboseLevel;
+extern thread_local int nullspaceVerboseLevel;
 
 /// amount of debugging output in LU decomposition code
-extern int ludVerboseLevel;
+extern thread_local int ludVerboseLevel;
 
 /// amount of debugging output in SVD code
-extern int svdVerboseLevel;
+extern thread_local int svdVerboseLevel;
 
 /// Parses global variables shared between dyno and darwin2k
 int parseDDGlobals(paramParser *p);

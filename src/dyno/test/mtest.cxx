@@ -1,5 +1,6 @@
 #define D2K_INTERNAL
 #include <systemIncs.h>
+#include <ddRandom.h>
 #include <dynoGlobals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
@@ -197,7 +198,7 @@ int test5(void) {
                          G_BLUE1, G_BLUE2);
     if (rootAs) {
       int useJoint = (i % 3) == 0 ? 1 : 0;
-      double angle = useJoint ? drand48() * 180 : (i & 1) * 90.0;
+      double angle = useJoint ? randomDouble() * 180 : (i & 1) * 90.0;
       // angle = 0;
       if (!connectAssemblies(rootAs.get(), 1, std::move(as1), 0, angle,
                              useJoint)) {

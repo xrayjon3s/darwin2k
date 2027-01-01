@@ -51,7 +51,7 @@ DEFINE_CLASS_ID(cdPolyhedronObstacle);
 DEFINE_CLASS_ID(cdBody);
 DEFINE_CLASS_ID(dynoCollisionDetector);
 
-static int currentTriId = 0;
+static thread_local int currentTriId = 0;
 
 //////////////////////////////////////////////////////////////////////
 //

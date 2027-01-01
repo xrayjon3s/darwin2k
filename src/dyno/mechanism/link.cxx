@@ -146,7 +146,7 @@ static void fastSymMultiply(double *result, const double *a, const double *b) {
 //////////////////////////////////////////////////////////////////////
 void computeWorldspaceInertia(const matrix3 &r, matrix3 &I,
                               const matrix3 &Ibody) {
-  static double temp[9];
+  double temp[9];
 
   fastSymMultiplyT(temp, Ibody.elem(), r.elem());
   fastSymMultiply(I.elem(), r.elem(), temp);
@@ -186,8 +186,6 @@ link::link(void) {
 
   FS = NS = vDotS = vcDotS = omegaDotS = NULL;
 }
-
-int allocCount = 0;
 
 /////////////////////////////////////////////////////////////////////////////
 //

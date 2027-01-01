@@ -44,11 +44,12 @@
 #include <configuration.h>
 #include <componentDB.h>
 #include <components.h>
+#include <ddRandom.h>
 
 static const double rotation[] = {-1, 0, 0,  0, 0, 1, 0, 0,
                                   0,  0, -1, 0, 0, 0, 0, 1};
 
-int module::currentID = 0;
+thread_local int module::currentID = 0;
 const tmatrix module::connectionRotation(rotation);
 
 DEFINE_CLASS_ID(module);
@@ -76,7 +77,7 @@ double param::computeVal(void) {
 }
 
 void param::randomize(void) {
-  ival = lrand48() & ~(~0UL << bits);
+  ival = randomInteger() & ~(~0UL << bits);
   computeVal();
 }
 

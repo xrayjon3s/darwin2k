@@ -47,10 +47,10 @@
 #include <path.h>
 #include <payload.h>
 
-extern double simTime;
+extern thread_local double simTime;
 
 static triple basis[3] = {triple(1, 0, 0), triple(0, 1, 0), triple(0, 0, 1)};
-static int lastTarget;
+static thread_local int lastTarget;
 
 DEFINE_CLASS_ID(genericPath);
 DEFINE_CLASS_ID(path);

@@ -34,6 +34,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
+#include <ddRandom.h>
 #include <containers.h>
 #include <configuration.h>
 #include <genOps.h>
@@ -290,7 +291,7 @@ void pmObject::generateOffspring(void) {
     parents.clear();
     offspring.clear();
 
-    double p = drand48();
+    double p = randomDouble();
     if (p <= xover->prob + paramXover->prob + cpXover->prob) {
       // generate new offspring through crossover
       parent1 = pdb->chooseGoodCfg();
@@ -304,7 +305,7 @@ void pmObject::generateOffspring(void) {
            parent1->inOptimalSet && parent1->feasible ||
            parent2->inOptimalSet && parent2->feasible || p < cpXover->prob)) {
         if (params.doSubgraphFixing && parent1->feasible && parent2->feasible) {
-          cpXover->fixSubgraphs = lrand48() & 1;
+          cpXover->fixSubgraphs = randomInteger() & 1;
         }
         cpXover->apply(parents, &offspring);
         cpXover->fixSubgraphs = 0;
@@ -503,7 +504,7 @@ std::unique_ptr<configuration> applyMutations(
 
   if (uniformProb) {
     for (int i = 0; i < isize(*ops); i++) {
-      const int j = lrand48() % isize(*ops);
+      const int j = randomInteger() % isize(*ops);
       (*ops)[j]->apply({cfg}, &offspring);
       if (!offspring.empty()) return std::move(offspring[0]);
     }
@@ -513,7 +514,7 @@ std::unique_ptr<configuration> applyMutations(
   // the most recent configuration, if there was a mutation
   std::unique_ptr<configuration> mutated;
   for (const auto &op : *ops) {
-    if (drand48() > op->prob) continue;
+    if (randomDouble() > op->prob) continue;
     op->apply({mutated ? mutated.get() : cfg}, &offspring);
     if (offspring.empty()) continue;
     mutated = std::move(offspring[0]);
@@ -534,7 +535,7 @@ void randomizeParameters(std::vector<std::unique_ptr<param>> *params,
       if (uniform) {
         p->randomize();
       } else {
-        int modification = (lrand48() & 3) - 2;
+        int modification = (randomInteger() & 3) - 2;
         if (modification >= 0) modification++;
 
         int max = (1 << p->bits) - 1;
@@ -635,14 +636,14 @@ int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
       parents.clear();
 
       // generate new configuration(s)
-      if (lrand48() & 1) {
+      if (randomInteger() & 1) {
         //  half the time, use crossover to create new configuration
-        parents.push_back((*cfgs)[lrand48() % isize(*cfgs)].get());
-        parents.push_back((*cfgs)[lrand48() % isize(*cfgs)].get());
+        parents.push_back((*cfgs)[randomInteger() % isize(*cfgs)].get());
+        parents.push_back((*cfgs)[randomInteger() % isize(*cfgs)].get());
         xover.apply(parents, &offspring);
       } else {
         offspring.push_back(std::make_unique<configuration>(
-            *(*cfgs)[lrand48() % isize(*cfgs)]));
+            *(*cfgs)[randomInteger() % isize(*cfgs)]));
       }
 
       // apply mutation to offspring and try to add to newCfgs
@@ -772,8 +773,8 @@ void pmObject::fillFromCurrentPopulation(void) {
       configuration *cfg2;
       parentID1 = cfg1->id;
 
-      if (params.reuseEmbryos && (lrand48() & 1 == 1)) {
-        int whichEmbryo = lrand48() % isize(embryos);
+      if (params.reuseEmbryos && (randomInteger() & 1 == 1)) {
+        int whichEmbryo = randomInteger() % isize(embryos);
         cfg2 = embryos[whichEmbryo].get();
       } else {
         parent2 = pdb->chooseRandomCfg();

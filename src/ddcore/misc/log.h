@@ -44,11 +44,11 @@
 /**MAKEDOC++ */
 
 /// the file pointer for the logging file
-extern FILE *logFP;
+extern thread_local FILE *logFP;
 
 /** error flag set by _logError and _logWarning.  See enum ddStatusValues
  * for values. */
-extern int ddStatusFlag;
+extern thread_local int ddStatusFlag;
 
 /** error flag values for ddStatusFlag. <ul>
  * <li> DD_ERROR = 0
@@ -66,6 +66,10 @@ void setBombOnWarning(int onOff);
 
 /// opens a log file for output and sets logFP to the resulting file pointer
 int openLogFile(const char *filename);
+
+/** opens a log file for the messages of the calling thread, which don't go to
+ * the standard output any more. Each thread has its own log file. */
+int openThreadLogFile(const char *filename);
 
 /// closes the log file (if any) opened by openLogFile
 void closeLogFile(void);

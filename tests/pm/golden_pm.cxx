@@ -2,6 +2,7 @@
 // population with made-up metrics, and writes the results:
 //   golden_pm <output> <configuration>...
 #include <systemIncs.h>
+#include <ddRandom.h>
 
 #include <dyno.h>
 #include <genOps.h>
@@ -100,7 +101,7 @@ int main(int argc, char **argv) {
   ops.emplace_back(new paramCrossoverOp(1));
   ops.emplace_back(new CPCrossoverOp(1));
 
-  srand48(1);
+  seedRandom(1);
   for (auto &op : ops) {
     for (size_t i = 0; i < cfgs.size(); i++) {
       std::vector<configuration *> parents;
@@ -134,7 +135,7 @@ int main(int argc, char **argv) {
   };
   for (configuration *cfg : cfgs) add(std::make_unique<configuration>(*cfg));
   for (int i = 0; i < 400; i++) {
-    geneticOp *op = ops[lrand48() % ops.size()].get();
+    geneticOp *op = ops[randomInteger() % ops.size()].get();
     std::vector<configuration *> parents;
     std::vector<std::unique_ptr<configuration>> offspring;
     parents.push_back(population.chooseGoodCfg()->cfg.get());

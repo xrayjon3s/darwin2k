@@ -26,12 +26,22 @@
         "CMAKE_C_FLAGS": "-O1 -fsanitize=address,undefined -fno-omit-frame-pointer",
         "CMAKE_CXX_FLAGS": "-O1 -fsanitize=address,undefined -fno-omit-frame-pointer -D_GLIBCXX_ASSERTIONS"
       }
+    },
+    {
+      "name": "tsan",
+      "displayName": "clang, optimized with thread sanitizer",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS": "-O1 -fsanitize=thread",
+        "CMAKE_CXX_FLAGS": "-O1 -fsanitize=thread"
+      }
     }
   ],
   "buildPresets": [
     {"name": "default", "configurePreset": "default"},
     {"name": "debug", "configurePreset": "debug"},
-    {"name": "asan", "configurePreset": "asan"}
+    {"name": "asan", "configurePreset": "asan"},
+    {"name": "tsan", "configurePreset": "tsan"}
   ],
   "testPresets": [
     {
@@ -55,6 +65,13 @@
         "ASAN_OPTIONS": "detect_leaks=1",
         "UBSAN_OPTIONS": "halt_on_error=1"
       }
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan",
+      "output": {"outputOnFailure": true},
+      "filter": {"include": {"label": "threads"}},
+      "environment": {"TSAN_OPTIONS": "halt_on_error=1"}
     }
   ]
 }

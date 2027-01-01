@@ -9,13 +9,14 @@
 
 #include <memory>
 #include <vector>
+#include <ddRandom.h>
 
 namespace {
 
 class PopulationTest : public D2kTest {
  protected:
   void SetUp() override {
-    srand48(1);
+    seedRandom(1);
     dfStatement::theFDF = NULL;
     prototype = ReadConfiguration(DataFile("manip.cfg.hjson"));
     ASSERT_TRUE(prototype);

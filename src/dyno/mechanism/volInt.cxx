@@ -73,18 +73,18 @@
    ============================================================================
 */
 
-static int A;   /* alpha */
-static int B;   /* beta */
-static int C;   /* gamma */
+static thread_local int A;   /* alpha */
+static thread_local int B;   /* beta */
+static thread_local int C;   /* gamma */
 
 /* projection integrals */
-static double P1, Pa, Pb, Paa, Pab, Pbb, Paaa, Paab, Pabb, Pbbb;
+static thread_local double P1, Pa, Pb, Paa, Pab, Pbb, Paaa, Paab, Pabb, Pbbb;
 
 /* face integrals */
-static double Fa, Fb, Fc, Faa, Fbb, Fcc, Faaa, Fbbb, Fccc, Faab, Fbbc, Fcca;
+static thread_local double Fa, Fb, Fc, Faa, Fbb, Fcc, Faaa, Fbbb, Fccc, Faab, Fbbc, Fcca;
 
 /* volume integrals */
-static double T0, T1[3], T2[3], TP[3];
+static thread_local double T0, T1[3], T2[3], TP[3];
 
 
 /*
@@ -182,8 +182,8 @@ void compFaceIntegrals(polyhedronFace *f) {
 	 + w*(2*(n[A]*Paa + n[B]*Pab) + w*Pa));
 }
 
-int volIntCnt = 0;
-int bkpt = -1;
+thread_local int volIntCnt = 0;
+thread_local int bkpt = -1;
 
 void compVolumeIntegrals(mpoly *p) {
   polyhedronFace *f;

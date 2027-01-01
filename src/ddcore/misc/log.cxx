@@ -36,23 +36,30 @@
 #include <vector>
 #include <log.h>
 
-static int bombOnError = 0;
-static int bombOnWarning = 0;
-static int logFileSet = 0;
-static void (*logHook)(const char *text) = NULL;
+static thread_local int bombOnError = 0;
+static thread_local int bombOnWarning = 0;
+static thread_local int logFileSet = 0;
+static thread_local bool logToStdout = true;
+static thread_local void (*logHook)(const char *text) = NULL;
 
-FILE *logFP = stdout;
-int ddStatusFlag = DD_OK;
+thread_local FILE *logFP = stdout;
+thread_local int ddStatusFlag = DD_OK;
 
 void setBombOnError(int flag) { bombOnError = flag; }
 
 void setBombOnWarning(int flag) { bombOnWarning = flag; }
+
+int openThreadLogFile(const char *filename) {
+  logToStdout = false;
+  return openLogFile(filename);
+}
 
 int openLogFile(const char *filename) {
   logFP = fopen(filename, "w");
   if (!logFP) {
     printf("Couldn't open log file %s\n", filename);
     logFP = stdout;
+    logToStdout = true;
     return 0;
   }
 
@@ -92,7 +99,7 @@ static void vlogPrintf(const char *fmt, va_list args) {
       logHook(text.data());
     }
   }
-  vprintf(fmt, args);
+  if (logToStdout) vprintf(fmt, args);
 }
 
 void logPrintf(const char *fmt, ...) {

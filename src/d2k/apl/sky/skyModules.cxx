@@ -1,4 +1,7 @@
 #define D2K_INTERNAL
+#include <algorithm>
+#include <array>
+
 #include <globals.h>
 #include "skyModules.h"
 #include <synDB.h>
@@ -203,11 +206,14 @@ void skyBeam::addConnector(side s, double z) {
 
 paramSpec *skyLink1::getParamSpec(void) const {
   // it has no connectors on its sides
-  static paramSpec specs[6];
-  const paramSpec *all = skyBeam::getParamSpec();
-  for (int i = 0; i < 5; i++) specs[i] = all[i];
-  specs[5] = all[6];
-  return specs;
+  static std::array<paramSpec, 6> specs = [this] {
+    std::array<paramSpec, 6> specs;
+    const paramSpec *all = skyBeam::getParamSpec();
+    std::copy(all, all + 5, specs.begin());
+    specs[5] = all[6];
+    return specs;
+  }();
+  return specs.data();
 }
 
 int skyLink1::createGeometry(handedness which) {

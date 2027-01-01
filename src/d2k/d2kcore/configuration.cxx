@@ -62,7 +62,7 @@
 DEFINE_CLASS_ID(cfgLimiter);
 DEFINE_CLASS_ID(cfgComponent);
 
-int configuration::verboseLevel = SO_WARNINGS;
+thread_local int configuration::verboseLevel = SO_WARNINGS;
 
 configuration::configuration(void) {
   baseType = baseModule::FIXED_BASE;

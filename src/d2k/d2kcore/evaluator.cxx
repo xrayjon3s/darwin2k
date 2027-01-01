@@ -55,7 +55,7 @@
 //#include <dynoInfluence.h>
 //#include <dynoAux.h>
 
-synDisplay *theSynDisplay = NULL;
+thread_local synDisplay *theSynDisplay = NULL;
 
 DEFINE_CLASS_ID(evaluator);
 

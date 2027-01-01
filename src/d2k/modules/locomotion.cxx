@@ -469,7 +469,6 @@ int wheelContactInfluence::apply(void) {
   double v = vc * n;
   triple vp = vc - v * n;
   triple fp = 0;
-  static int cnt = 0;
 
   lastDisp = disp;
 
@@ -495,7 +494,7 @@ int wheelContactInfluence::apply(void) {
   //////////////////////////////
 
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("\nwheelContactForce::apply() [%d] link %d:\n", cnt, l->idx);
+    logPrintf("\nwheelContactForce::apply() link %d:\n", l->idx);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f\n", disp, v, f);
     PRINT_TRIPLE(t);
     PRINT_TRIPLE(bodyPt);

@@ -45,7 +45,7 @@
 #include <d2kComponent.h>
 
 const char *d2kComponent::getCfgName(int i) {
-  static char str[100];
+  static thread_local char str[100];
   sprintf(str, "cfg%d", i);
 
   return str;

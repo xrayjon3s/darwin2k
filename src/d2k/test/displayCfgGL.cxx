@@ -233,7 +233,7 @@ int main(int argc, char *argv[]) {
   int useDisplay = 1;
   int displayWorldAxes = 0, displayFreeAxes = 0, displayPartAxes = 0,
       displayUsedAxes = 0, displayCfgAxes = synDisplay::NONE;
-  extern int lowDetailTubeNumSides;
+  extern thread_local int lowDetailTubeNumSides;
 
   theSynDisplay = 0;  // just to force linking of libeval.a
   auto ds = std::make_unique<dynamicSystem>();

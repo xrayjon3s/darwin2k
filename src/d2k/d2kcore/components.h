@@ -324,7 +324,7 @@ std::unique_ptr<mpoly> createGearheadPoly(gearBox *gbx, int nfacets = 8,
 std::vector<std::unique_ptr<mpoly>> createMotorAndGearheadPolys(
     rotaryActuator *act, gearBox *gbx, int nfacets = 8, float *color = NULL);
 
-extern int useKinematicFriction;
+extern thread_local int useKinematicFriction;
 
 // this is handy
 #define DECLARE_LIMIT_MEMBERS(lim)                                         \

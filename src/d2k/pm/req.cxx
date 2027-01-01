@@ -31,6 +31,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
+#include <ddRandom.h>
 #include <synObject.h>
 
 #include <log.h>
@@ -162,7 +163,7 @@ int requirementGroup::chooseMetric(void) {
     sum += getReq(i)->weight();
   }
 
-  sum *= drand48();
+  sum *= randomDouble();
   for (i = 0; i < isize(requirements); i++) {
     sum -= getReq(i)->weight();
     if (sum < 0) return getReq(i)->whichMetric;

@@ -33,6 +33,7 @@
 #include <algorithm>
 #include <cmath>
 #include <globals.h>
+#include <ddRandom.h>
 
 #include <configuration.h>
 #include <genOps.h>
@@ -292,7 +293,7 @@ std::unique_ptr<cfgRecord> populationDB::removeCfg(cfgRecord *cr) {
 cfgRecord *populationDB::chooseRandomCfg(void) {
   int i;
 
-  i = lrand48() % isize(cfgs);
+  i = randomInteger() % isize(cfgs);
   return getCfgRec(i);
 }
 
@@ -307,7 +308,7 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
     for (i = 0; i < nmetrics; i++) {
       d += sumAdj[i] * metricWt[i];
     }
-    d = drand48() * d;
+    d = randomDouble() * d;
 
     sum = 0;
     if (weightByInstance) {
@@ -331,13 +332,13 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
     if (selectionMode == mdf) {
       whichMetric = dfStatement::theMDF->eval();
     } else {
-      if (drand48() < 0.1)
-        whichMetric = lrand48() % nmetrics;
+      if (randomDouble() < 0.1)
+        whichMetric = randomInteger() % nmetrics;
       else
         whichMetric = selector->chooseMetric();
     }
 
-    d = drand48() * sumAdj[whichMetric];
+    d = randomDouble() * sumAdj[whichMetric];
 
     sum = 0;
     if (weightByInstance) {
@@ -354,8 +355,8 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
       }
     }
   } else if (selectionMode == cdf) {
-    cfgRecord *cfg1 = getCfgRec(lrand48() % isize(cfgs));
-    cfgRecord *cfg2 = getCfgRec(lrand48() % isize(cfgs));
+    cfgRecord *cfg1 = getCfgRec(randomInteger() % isize(cfgs));
+    cfgRecord *cfg2 = getCfgRec(randomInteger() % isize(cfgs));
     dfStatement::setContext(this, nmetrics, cfg1, cfg2);
     if (dfStatement::theCDF->eval() == 1) return cfg1;
     return cfg2;
@@ -377,7 +378,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
     for (i = 0; i < nmetrics; i++) {
       d += (sumInv[i] - optSumInv[i]) * metricWt[i];
     }
-    d = drand48() * d;
+    d = randomDouble() * d;
 
     sum = 0;
     for (i = 0; i < isize(cfgs); i++) {
@@ -397,7 +398,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
       whichMetric = selector->chooseMetric();
     }
 
-    d = drand48() * (sumInv[whichMetric] - optSumInv[whichMetric]);
+    d = randomDouble() * (sumInv[whichMetric] - optSumInv[whichMetric]);
 
     // if (sumInv[whichMetric] < 1e-20) return chooseRandomCfg();
 
@@ -410,8 +411,8 @@ cfgRecord *populationDB::chooseBadCfg(void) {
       }
     }
   } else if (selectionMode == cdf) {
-    cfgRecord *cfg1 = getCfgRec(lrand48() % isize(cfgs));
-    cfgRecord *cfg2 = getCfgRec(lrand48() % isize(cfgs));
+    cfgRecord *cfg1 = getCfgRec(randomInteger() % isize(cfgs));
+    cfgRecord *cfg2 = getCfgRec(randomInteger() % isize(cfgs));
     dfStatement::setContext(this, nmetrics, cfg1, cfg2);
     if (dfStatement::theCDF->eval() == 1) return cfg2;
     return cfg1;

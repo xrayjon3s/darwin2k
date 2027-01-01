@@ -37,8 +37,6 @@
 #include <bases.h>
 #include <dynoConstraint.h>
 
-int ptscount = 0;
-
 DEFINE_CLASS_ID(nonComponentBase);
 DEFINE_CLASS_ID(fixedBase);
 DEFINE_CLASS_ID(testBase);
@@ -123,7 +121,6 @@ int testBase::createGeometry(handedness which) {
   as->root = p1;
 
   controlPts.resize(1);
-  ptscount++;
 
   controlPts[0].x = triple(getParam(0)->val / 2.0, getParam(1)->val / 2.0,
                            getParam(2)->val / 2.0);
@@ -222,7 +219,6 @@ int virtualBase::createGeometry(handedness which) {
   as->root = p;
 
   controlPts.resize(1);
-  ptscount++;
 
   controlPts[0].x = 0;
   controlPts[0].p = p;

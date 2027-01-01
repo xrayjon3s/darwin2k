@@ -12,6 +12,7 @@ d2k_add_library(pmCore
     cfgEvaluation.cxx
     cfgFilter.cxx
     df.cxx
+    evaluationPool.cxx
     genOps.cxx
     messageLink.cxx
     pdb.cxx
@@ -27,6 +28,7 @@ d2k_add_library(pmCore
     cfgEvaluation.h
     cfgFilter.h
     df.h
+    evaluationPool.h
     genOps.h
     messageLink.h
     messages.h
@@ -36,6 +38,7 @@ d2k_add_library(pmCore
     pmGui.h
     req.h
   DEPENDS d2k_all)
+target_link_libraries(pmCore PUBLIC Threads::Threads)
 target_include_directories(pmCore PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ../eval)
 
 d2k_add_program(pmStandalone

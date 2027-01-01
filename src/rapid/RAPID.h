@@ -150,10 +150,10 @@ struct collision_pair
 
 /****************************************************************************/
 
-extern  int RAPID_num_box_tests;
-extern  int RAPID_num_tri_tests;
-extern  int RAPID_num_contacts;
-extern  struct collision_pair *RAPID_contact;
+extern  thread_local int RAPID_num_box_tests;
+extern  thread_local int RAPID_num_tri_tests;
+extern  thread_local int RAPID_num_contacts;
+extern  thread_local struct collision_pair *RAPID_contact;
 
 #endif
 

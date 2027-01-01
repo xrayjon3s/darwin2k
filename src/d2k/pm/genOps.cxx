@@ -34,6 +34,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
+#include <ddRandom.h>
 
 #include <synDB.h>
 #include <parseCfg.h>
@@ -143,7 +144,7 @@ attachment *getRandomAttachment(configuration *cfg, int includeConstAtt,
   int attPt = countSubgraphAttachments(cfg, includeConstAtt, includeConstAng);
   if (attPt <= 0) return NULL;
 
-  int cnt = lrand48() % attPt;
+  int cnt = randomInteger() % attPt;
   return getAttachmentByNumber(cfg, includeConstAtt, includeConstAng, cnt);
 }
 
@@ -182,7 +183,7 @@ void paramMutationOp::apply(
   }
 
   if (numModifiable > 0) {
-    int paramNum = lrand48() % numModifiable;
+    int paramNum = randomInteger() % numModifiable;
 
     auto child = std::make_unique<configuration>(*cfg);
     cfg = child.get();
@@ -205,7 +206,7 @@ void paramMutationOp::apply(
       }
     }
 
-    int modification = (lrand48() & 3) - 2;
+    int modification = (randomInteger() & 3) - 2;
     if (modification >= 0) modification++;
 
     int max = (1 << p->bits) - 1;
@@ -242,7 +243,7 @@ void attachmentMutationOp::apply(
   offspring->clear();
   if (att) {
     param *p = &(att->twist);
-    int modification = (lrand48() & 3) - 2;
+    int modification = (randomInteger() & 3) - 2;
     if (modification >= 0) modification++;
 
     int max = (1 << p->bits) - 1;
@@ -302,7 +303,7 @@ void moduleReplacementOp::apply(
   // find a suitable module to delete
   std::vector<module *> replacements;
   for (i = 0; i < MAX_TRIES; i++) {
-    cnt = lrand48() % (numAtt + 1);
+    cnt = randomInteger() % (numAtt + 1);
     replacements.clear();
 
     if (cnt < numAtt) {
@@ -366,7 +367,7 @@ void moduleReplacementOp::apply(
       }
     }
     if (isize(replacements) > 0) {
-      cnt = lrand48() % isize(replacements);
+      cnt = randomInteger() % isize(replacements);
       protoModule = replacements[cnt];
       break;
     } else {
@@ -392,7 +393,7 @@ void moduleReplacementOp::apply(
       continue;
     }
     // pick a random connector
-    cnt = lrand48() % protoModule->numConnectors();
+    cnt = randomInteger() % protoModule->numConnectors();
 
     do {
       alreadyPresent = 0;
@@ -421,7 +422,7 @@ void moduleReplacementOp::apply(
         att->connectorID = connectionTable[att->connectorID];
       } else if (att->otherModuleRef == deadModule->ref) {
         att->otherConnectorID = connectionTable[att->otherConnectorID];
-        if (drand48() < 0.5) att->twist.randomize();
+        if (randomDouble() < 0.5) att->twist.randomize();
       }
     }
   }
@@ -439,7 +440,7 @@ void moduleReplacementOp::apply(
     if (protoModule->classID() == deadModule->classID()) {
       *p = *(deadModule->getParam(i));
       if (p->constFlag == VAR) {
-        int modification = (lrand48() & 3) - 2;
+        int modification = (randomInteger() & 3) - 2;
         if (modification >= 0) modification++;
 
         int max = (1 << p->bits) - 1;
@@ -461,7 +462,7 @@ void moduleReplacementOp::apply(
   for (i = 0; i < deadModule->numAttachments(); i++) {
     attachment *oldAtt = deadModule->getAttachment(i);
     auto att = std::make_unique<attachment>(*oldAtt);
-    if (drand48() < 0.5) att->twist.randomize();
+    if (randomDouble() < 0.5) att->twist.randomize();
 
     protoModule->attachments.push_back(std::move(att));
   }
@@ -688,9 +689,11 @@ void permutationOp::apply(
       attachment *att = m->getAttachment(j);
 
       if (att->otherModuleRef == ref1) {
-        att->otherConnectorID = tab2[lrand48() % numParentConnectors2] - 1;
+        att->otherConnectorID =
+            tab2[randomInteger() % numParentConnectors2] - 1;
       } else if (att->otherModuleRef == ref2) {
-        att->otherConnectorID = tab1[lrand48() % numParentConnectors1] - 1;
+        att->otherConnectorID =
+            tab1[randomInteger() % numParentConnectors1] - 1;
       }
     }
   }
@@ -734,7 +737,8 @@ void insertionOp::apply(
 
   // choose a module to insert
   for (cnt = 0; cnt < MAX_TRIES; cnt++) {
-    protoNum = lrand48() % (theModuleDB.numLinks() + theModuleDB.numJoints());
+    protoNum =
+        randomInteger() % (theModuleDB.numLinks() + theModuleDB.numJoints());
     if (protoNum < theModuleDB.numLinks()) {
       protoModule = theModuleDB.getLink(protoNum);
     } else {
@@ -759,10 +763,10 @@ void insertionOp::apply(
   // printf("inserting module: %s\n", newModule->className());
 
   // choose attachments on the new module
-  parentConnId = lrand48() % newModule->numConnectors();
+  parentConnId = randomInteger() % newModule->numConnectors();
   // printf("parentConnId: %d\n", parentConnId);
   do {
-    childConnId = lrand48() % newModule->numConnectors();
+    childConnId = randomInteger() % newModule->numConnectors();
   } while (childConnId == parentConnId);
   // printf("childConnId: %d\n", childConnId);
 
@@ -848,7 +852,7 @@ void deletionOp::apply(const std::vector<configuration *> &args,
 
   // find a suitable module to delete
   for (i = 0; i < MAX_TRIES; i++) {
-    cnt = lrand48() % numAtt;
+    cnt = randomInteger() % numAtt;
 
     insertionPt = getAttachmentByNumber(cfg, 0, 1, cnt);
     deadModule = cfg->getPrototype(insertionPt->otherModuleRef);
@@ -866,7 +870,7 @@ void deletionOp::apply(const std::vector<configuration *> &args,
   // printf("deleting module %d (%s)\n", deadRef, deadModule->className());
 
   // find an attachment to a child of the module to be deleted
-  i = lrand48() % deadModule->numAttachments();
+  i = randomInteger() % deadModule->numAttachments();
   childAtt = deadModule->getAttachment(i);
   childRef = childAtt->otherModuleRef;
   childConnectorID = childAtt->otherConnectorID;
@@ -1098,6 +1102,18 @@ void crossoverOp::apply(
   }
 }
 
+/** Exchanges random bits of two parameters, which must have the same range and
+ * number of bits. */
+static void crossOverBits(param *p1, param *p2) {
+  const int mask = randomInteger();
+  const int temp1 = (mask & p1->ival) | (~mask & p2->ival);
+  const int temp2 = (~mask & p1->ival) | (mask & p2->ival);
+  p1->ival = temp1;
+  p2->ival = temp2;
+  p1->computeVal();
+  p2->computeVal();
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // void doParameterCrossover(module *m1, module *m2)
@@ -1133,13 +1149,7 @@ void doParameterCrossover(module *m1, module *m2) {
 
     // now we can do uniform crossover
 
-    int mask = lrand48();
-
-    int temp1 = (mask & p1->ival) | (~mask & p2->ival);
-    int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-
-    p1->ival = temp1;
-    p2->ival = temp2;
+    crossOverBits(p1, p2);
   }
 }
 
@@ -1198,13 +1208,7 @@ void doAttachmentCrossover(module *m1, module *m2) {
         p2->computeIval();
       }
 
-      int mask = lrand48();
-
-      int temp1 = (mask & p1->ival) | (~mask & p2->ival);
-      int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-
-      p1->ival = temp1;
-      p2->ival = temp2;
+      crossOverBits(p1, p2);
     }
   }
 }
@@ -1536,7 +1540,7 @@ void CPCrossoverOp::apply(
 
       if (pass == 0) {
         if (maxCrossoverDepth > 0)
-          maxCrossoverDepth = lrand48() % maxCrossoverDepth;
+          maxCrossoverDepth = randomInteger() % maxCrossoverDepth;
         else {
           crossover1 = crossover2 = NULL;
           break;
@@ -1721,13 +1725,7 @@ void doTaskParamXover(configuration *cfg1, configuration *cfg2) {
 
     // now we can do uniform crossover
 
-    int mask = lrand48();
-
-    int temp1 = (mask & p1->ival) | (~mask & p2->ival);
-    int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-
-    p1->ival = temp1;
-    p2->ival = temp2;
+    crossOverBits(p1, p2);
   }
 }
 
