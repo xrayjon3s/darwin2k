@@ -2072,6 +2072,27 @@ int mechanism::setAccelerationFromCommand(double *stateDot) {
   return retval;
 }
 
+int mechanism::evaluateMatrices(void) {
+  // the equations of a mechanism include those of its children
+  std::vector<mechanism *> mechs(1, this);
+  for (size_t i = 0; i < mechs.size(); i++) {
+    for (int j = 0; j < mechs[i]->numChildren(); j++)
+      mechs.push_back(mechs[i]->getChild(j));
+  }
+
+  std::vector<int> saved;
+  for (mechanism *m : mechs) {
+    saved.push_back(m->tryFeatherstone);
+    m->tryFeatherstone = 0;
+    m->dynamicsDirty = 1;
+  }
+  // the links and constraints already have their values
+  const int retval = evaluateEquations(0, 0);
+  for (size_t i = 0; i < mechs.size(); i++)
+    mechs[i]->tryFeatherstone = saved[i];
+  return retval;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // int mechanism::getDynamicEquations(matrix Mm, vector *Vm)
@@ -2085,6 +2106,11 @@ int mechanism::getDynamicEquations(matrix *Mm, vector *Vm) {
       logPrintf("  evaluateEquations() failed\n");
       return 0;
     }
+  }
+  if (tryFeatherstone && !evaluateMatrices()) {
+    logError("mechanism::getDynamicEquations");
+    logPrintf("  evaluateMatrices() failed\n");
+    return 0;
   }
   if (Mm) *Mm = M;
   if (Vm) *Vm = V;
@@ -3511,6 +3537,18 @@ int mechanism::computeDynamicsF(void) {
     logError("mechanism::computeDynamicsF");
     logPrintf("  link::computeDynamicsF failed\n");
     return 0;
+  }
+
+  // The forces that act on the base's degrees of freedom; computeIandZ() uses
+  // those of the joints.
+  if (T.size() >= rootDOFs) {
+    if (baseType == PLANAR_BASE) {
+      root->Zsa(0) -= T(0);
+      root->Zsa(1) -= T(1);
+      root->Zsa(5) -= T(2);
+    } else if (baseType == FREE_BASE) {
+      for (i = 0; i < 6; i++) root->Zsa(i) -= T(i);
+    }
   }
 
   if (!computeIandZ(root)) {

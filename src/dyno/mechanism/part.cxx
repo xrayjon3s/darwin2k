@@ -90,8 +90,10 @@ quaternion part::convertToLinkCoords(quaternion &partQ) {
   quaternion qlink2 = toLinkQ * partQ;
 
   quaternion qlink(rot);
-  if (abs(qlink2 - qlink) > 1e-6) {
-    logPrintf("ARGH - convertToLinkCoords\n");
+  // q and -q are the same rotation
+  if (abs(qlink2 - qlink) > 1e-6 && abs(qlink2 + qlink) > 1e-6) {
+    logError("part::convertToLinkCoords");
+    logPrintf("  two ways to compute the rotation don't agree:\n");
     PRINT_QUATERNION(qlink);
     PRINT_QUATERNION(qlink2);
   }

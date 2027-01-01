@@ -1757,7 +1757,8 @@ class mechanism {
   //@{
   /** Stores M and V in Mm and Vm, respectively.  If Mm (or Vm) is NULL, then
    * M (or V) will not be stored.  This method will re-evaluate the dynamic
-   * equations if they are not up to date. */
+   * equations if they are not up to date.  Featherstone's algorithm doesn't
+   * need them, so if it is used, this method evaluates them every time. */
   int getDynamicEquations(matrix *Mm, vector *Vm);
 
   /** Adds the forces computed for each constraint to Fext and Next of the
@@ -1918,6 +1919,9 @@ class mechanism {
   int createEquations(void);
   int setDirtyFlags(void);
   int evaluateEquations(int onlyConst = 0, int setDynamicVals = 1);
+
+  /// computes M and V even if tryFeatherstone is set
+  int evaluateMatrices(void);
   int updateAfterImpulse(vector *TmV);
   int updateFlags(void);
   int copyStateDot(double *state, double *stateDot, int appliedImpulse);
