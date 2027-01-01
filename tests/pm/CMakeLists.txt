@@ -44,3 +44,22 @@ add_test(NAME pm.distributed
 set_tests_properties(pm.distributed PROPERTIES
   ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"
   TIMEOUT 300)
+
+configure_file(data/robots.cfg.hjson ${run_dir}/robots.cfg.hjson COPYONLY)
+
+# Several threads; these are the tests for the tsan preset, too.
+add_executable(evaluation_pool_test
+  evaluation_pool_test.cxx pm_stubs.cxx
+  ${PROJECT_SOURCE_DIR}/src/d2k/pm/pmNoGui.cxx)
+target_link_libraries(evaluation_pool_test PRIVATE
+  pmCore synNoDisp d2k_all GTest::gtest_main)
+set_target_properties(evaluation_pool_test PROPERTIES ENABLE_EXPORTS ON)
+add_test(NAME pm.evaluation_pool
+  COMMAND evaluation_pool_test
+  WORKING_DIRECTORY ${run_dir})
+add_test(NAME pm.threads
+  COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/threads.sh ${PROJECT_BINARY_DIR}/bin
+  WORKING_DIRECTORY ${run_dir})
+set_tests_properties(pm.evaluation_pool pm.threads PROPERTIES
+  ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"
+  LABELS threads)

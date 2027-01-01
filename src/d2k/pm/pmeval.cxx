@@ -47,11 +47,14 @@
 #include <darwin2k.h>
 #include <pm.h>
 #include <cfgEvaluation.h>
+#include <evaluationPool.h>
 
 static char useMetric[MAX_METRICS];
 static evaluationResult resultMsg;
 
+// Either 'ev' evaluates the configurations, or, with the option -j, the pool.
 static evaluator *ev;
+static std::unique_ptr<evaluationPool> pool;
 
 int cfgsSent = 0;
 int resultsRecvd = 0;
@@ -67,7 +70,7 @@ void handleNewConnections(pmObject *obj) {}
 
 void checkConnections(pmObject *obj) {}
 
-void sendKillMessage(void) {}
+void sendKillMessage(void) { pool.reset(); }
 
 void initComm(void) {}
 
@@ -90,17 +93,39 @@ void setActiveMetrics(char *active, int nmetrics) {
   std::copy(active, active + nmetrics, useMetric);
 }
 
+static void exitWithBadParameters(void) {
+  logError("sendCfg");
+  logPrintf("  the evaluator's parameter file has errors. exiting.\n");
+  exit(-1);
+}
+
 void sendCfg(configuration *cfg, const char *moduleName) {
   resetTimer();
-  if (evaluateCfg(ev, *cfg, useMetric, &resultMsg)) return;
-  if (!theSimParser.ok()) {
-    logError("sendCfg");
-    logPrintf("  the evaluator's parameter file has errors. exiting.\n");
-    exit(-1);
+  cfgsSent++;
+  if (pool) {
+    pool->submit(*cfg, useMetric);
+  } else if (!evaluateCfg(ev, *cfg, useMetric, &resultMsg) &&
+             !theSimParser.ok()) {
+    exitWithBadParameters();
   }
 }
 
+// The pool gets more configurations than it has threads, so that these have
+// something to do while a slow evaluation holds up the results of others. The
+// number must not depend on the time: see evaluationPool.
+static int numToSubmit(void) { return 4 * pool->numThreads(); }
+
 void handleReadyMessages(pmObject *obj) {
+  if (pool) {
+    while (pool->numPending() < numToSubmit()) {
+      if (obj->evalQueueEmpty()) obj->generateOffspring();
+      auto rec = obj->removeEvalHead();
+      if (!rec) break;
+      obj->sendToEvaluator(std::move(rec), "pool");
+    }
+    return;
+  }
+
   if (obj->evalQueueEmpty()) obj->generateOffspring();
 
   if (auto rec = obj->removeEvalHead()) {
@@ -109,11 +134,20 @@ void handleReadyMessages(pmObject *obj) {
 }
 
 int handleResultMessages(pmObject *obj) {
+  if (pool) {
+    if (pool->numPending() == 0) return 0;
+    if (!pool->next(&resultMsg)) exitWithBadParameters();
+  }
   resultsRecvd++;
   return obj->addResult(resultMsg);
 }
 
 int handleMessages(pmObject *obj) {
+  if (pool && obj->pass == 2) {
+    // this was the last pass; use what is still being evaluated
+    while (pool->numPending() > 0) handleResultMessages(obj);
+    return 0;
+  }
   handleReadyMessages(obj);
   handleResultMessages(obj);
   return 0;
@@ -122,8 +156,19 @@ int handleMessages(pmObject *obj) {
 int main(int argc, char *argv[]) {
   openLogFile("pm.log");
 
-  if (argc != 3) {
-    logPrintf("usage: %s p-file eval-p-file\n", argv[0]);
+  int numThreads = 0;
+  bool ok = true;
+  if (argc > 2 && !strcmp(argv[1], "-j")) {
+    char *end;
+    numThreads = strtol(argv[2], &end, 10);
+    ok = *argv[2] && !*end && numThreads > 0 && numThreads <= 1024;
+    // pmMainLoop() needs the other arguments
+    argv[2] = argv[0];
+    argv += 2;
+    argc -= 2;
+  }
+  if (!ok || argc != 3) {
+    logPrintf("usage: %s [-j <threads>] p-file eval-p-file\n", argv[0]);
     closeLogFile();
     exit(-1);
   }
@@ -141,10 +186,18 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  const std::unique_ptr<evaluator> ownedEv =
-      createEvaluator(argv[2], obj->metrics);
-  if (!ownedEv) exit(-1);
-  ev = ownedEv.get();
+  std::unique_ptr<evaluator> ownedEv;
+  if (numThreads > 0) {
+    char logBase[400];
+    obj->composeFilename(logBase, "evaluator");
+    pool = evaluationPool::create(numThreads, argv[2], obj->metrics, logBase);
+    if (!pool) exit(-1);
+    numEvaluators = numThreads;
+  } else {
+    ownedEv = createEvaluator(argv[2], obj->metrics);
+    if (!ownedEv) exit(-1);
+    ev = ownedEv.get();
+  }
 
   pmMainLoop(obj.get(), argc, argv);
 

@@ -1,0 +1,2536 @@
+configurations: [
+  {
+    id: 1077
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE35.118778
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 33}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 5}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-50-120
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw1
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 6}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 7}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 7}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: maxon32.114507
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 41}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 44}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 6}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 3}
+      {min: 0.5, max: 10.0, bits: 4, ival: 12}
+      {min: 1.57, max: 6.28, bits: 4, ival: 7}
+      {min: 1.57, max: 13.0, bits: 4, ival: 0}
+      {min: 0.0, max: 0.5, bits: 5, ival: 11}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+  {
+    id: 1096
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 49}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 4}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-50-80
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw2
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 7}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 7}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 5}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 13}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 0}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-25-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 12}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 3}
+      {min: 0.5, max: 10.0, bits: 4, ival: 8}
+      {min: 1.57, max: 6.28, bits: 4, ival: 7}
+      {min: 1.57, max: 13.0, bits: 4, ival: 8}
+      {min: 0.0, max: 0.5, bits: 5, ival: 9}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+  {
+    id: 993
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-40-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 5}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.815
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-50-120
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw1
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 2}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 6}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 7}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: maxon32.114507
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 0}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 41}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 42}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 3}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 3}
+      {min: 0.5, max: 10.0, bits: 4, ival: 12}
+      {min: 1.57, max: 6.28, bits: 4, ival: 6}
+      {min: 1.57, max: 13.0, bits: 4, ival: 0}
+      {min: 0.0, max: 0.5, bits: 5, ival: 25}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+  {
+    id: 877
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 49}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 4}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-50-50
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw1
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 7}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 7}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 5}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-25-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 0}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-25-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 12}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 3}
+      {min: 0.5, max: 10.0, bits: 4, ival: 8}
+      {min: 1.57, max: 6.28, bits: 4, ival: 7}
+      {min: 1.57, max: 13.0, bits: 4, ival: 8}
+      {min: 0.0, max: 0.5, bits: 5, ival: 25}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+  {
+    id: 1060
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-40-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 5}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.815
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-25-120
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw1
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 2}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 6}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 7}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: maxon32.114507
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 0}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 41}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 42}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 3}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 3}
+      {min: 0.5, max: 10.0, bits: 4, ival: 8}
+      {min: 1.57, max: 6.28, bits: 4, ival: 6}
+      {min: 1.57, max: 13.0, bits: 4, ival: 8}
+      {min: 0.0, max: 0.5, bits: 5, ival: 9}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+  {
+    id: 1109
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-40-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 5}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.815
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-25-120
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw1
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 2}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 6}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 7}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: maxon32.114507
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 0}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 41}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 42}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 3}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 11}
+      {min: 0.5, max: 10.0, bits: 4, ival: 12}
+      {min: 1.57, max: 6.28, bits: 4, ival: 6}
+      {min: 1.57, max: 13.0, bits: 4, ival: 8}
+      {min: 0.0, max: 0.5, bits: 5, ival: 25}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+  {
+    id: 1099
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 51}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 4}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-50-50
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw1
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 6}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 7}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 5}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: maxon32.114507
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-25-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 44}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 6}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 3}
+      {min: 0.5, max: 10.0, bits: 4, ival: 8}
+      {min: 1.57, max: 6.28, bits: 4, ival: 7}
+      {min: 1.57, max: 13.0, bits: 4, ival: 8}
+      {min: 0.0, max: 0.5, bits: 5, ival: 27}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+  {
+    id: 901
+    modules: [
+      {
+        class: fixedBase
+        params: {
+          x-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 10}
+          y-loc_m: {min: -1.5, max: 1.5, bits: 5, ival: 3}
+          z-loc_m: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-1: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-2: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          notused-3: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 1
+            ival: 0
+          }
+          x-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          y-size_m: {
+            flag: const
+            min: 0.1
+            max: 0.8
+            bits: 3
+            ival: 2
+          }
+          z-size_m: {min: 0.01, max: 2.5, bits: 4, ival: 3}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 0
+            to: {module: 1, connector: 1}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 0}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-20-160
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 0}
+        }
+        attachments: [
+          {
+            connector: 0
+            to: {module: 2, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-40-80
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 5}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 3, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 2}
+          }
+        ]
+      }
+      {
+        class: prismaticTube
+        context: prismaticTube
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.815
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: hds.csf-25-120
+          }
+          sel-leadscrew: {
+            min: 0.0
+            max: 1.0
+            bits: 1
+            component: screw1
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-width_m: {min: 0.05, max: 0.15, bits: 3, ival: 2}
+          wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 6}
+          length_m: {min: 0.3, max: 2.0, bits: 3, ival: 7}
+        }
+        attachments: [
+          {
+            connector: 1
+            to: {module: 4, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 3}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE25.118748
+          }
+          sel-gearbox: {
+            min: 0.0
+            max: 1.0
+            bits: 6
+            component: maxon32.114507
+          }
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 2}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 0}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 5, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: offsetElbow
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxonRE75.118825
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 41}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 6}
+          wall-thick_m: {
+            flag: const
+            min: 0.003
+            max: 0.01
+            bits: 3
+            ival: 3
+          }
+          offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 2}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 6, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: inlineRevolute2
+        context: revoluteJoint
+        params: {
+          sel-motor: {
+            min: 0.0
+            max: 1.0
+            bits: 3
+            component: maxon2260.889
+          }
+          sel-gearbox: {min: 0.0, max: 1.0, bits: 6, component: 42}
+          sel-material: {
+            flag: const
+            min: 0.0
+            max: 1.0
+            bits: 2
+            component: aluminum
+          }
+          out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+          wall-thick_m: {min: 0.002, max: 0.005, bits: 3, ival: 3}
+          length_m: {min: 0.05, max: 1.5, bits: 4, ival: 6}
+        }
+        attachments: [
+          {
+            flag: const
+            connector: 1
+            to: {module: 7, connector: 0}
+            side: left
+            twist_deg: {min: 0.0, max: 270.0, bits: 2, ival: 1}
+          }
+        ]
+      }
+      {
+        class: simpleTool
+        params: {
+          dim_m: {
+            flag: const
+            min: 0.05
+            max: 0.1
+            bits: 3
+            ival: 0
+          }
+        }
+        attachments: []
+      }
+    ]
+    taskParams: [
+      {min: 0.3, max: 2.0, bits: 4, ival: 3}
+      {min: 0.5, max: 10.0, bits: 4, ival: 12}
+      {min: 1.57, max: 6.28, bits: 4, ival: 6}
+      {min: 1.57, max: 13.0, bits: 4, ival: 8}
+      {min: 0.0, max: 0.5, bits: 5, ival: 25}
+      {min: 0.0, max: 0.05, bits: 5, ival: 20}
+    ]
+  }
+]

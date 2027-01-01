@@ -100,11 +100,23 @@ export D2K_MODULE_DIR=/path/to/darwin2k/build/default/plugins
 
 `scripts/clang-format.sh` formats the sources (Google style).
 
-## Optimization on several computers
+## Optimization with several threads or computers
 
-pmStandalone does everything in one process.  To use more processors, start the
-population manager, pm, and any number of evaluators, on the same or on other
-computers:
+pmStandalone does everything in one process.  With -j, it evaluates several
+robots at the same time:
+
+```sh
+pmStandalone -j 8 p/ssSimp/pm.hjson p/ssSimp/ssEval.hjson
+```
+
+Use as many threads as the computer has cores.  Each thread writes its messages
+to its own file, evaluator0.log, ...  With the same randomSeed and number of
+threads, the result is the same again, unless evaluations reach maxRealtime_s.
+The evaluators only know the global variables from their own parameter file (the
+second one), as those of pm do.
+
+To use several computers, start the population manager, pm, and any number of
+evaluators, on the same or on other computers:
 
 ```sh
 pm p/ssSimp/pm.hjson output &

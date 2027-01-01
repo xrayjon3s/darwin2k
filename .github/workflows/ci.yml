@@ -27,6 +27,8 @@ jobs:
             options: -DD2K_NATIVE_ARCH=OFF
           - name: asan
             preset: asan
+          - name: tsan
+            preset: tsan
           - name: viewer
             preset: default
             options: -DD2K_WITH_VIEWER=ON
