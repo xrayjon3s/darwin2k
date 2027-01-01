@@ -934,7 +934,7 @@ class joint : public connection {
   virtual const char *typeName(void) const;
 
   /// returns 1 if the indicated DOF has limits
-  inline int useLimits(int i) { return limits.empty() ? 0 : limits[i]; }
+  inline int useLimits(int i) const { return limits.empty() ? 0 : limits[i]; }
 
   /** kinematically enforces joint limits.
    * This method should only be used with kinematic simulation.
@@ -1361,13 +1361,15 @@ class link : public synObject {
   void getOriginPose(tmatrix &m);
 
   /// transforms pt from link to world coordinates
-  inline triple T(const triple &pt) { return (Q * (pt - com) * ~Q) + x; }
+  inline triple T(const triple &pt) const { return (Q * (pt - com) * ~Q) + x; }
 
   /// transforms pt from world to link coordinates
-  inline triple Tinv(const triple &pt) { return (~Q * (pt - x) * Q) + com; }
+  inline triple Tinv(const triple &pt) const {
+    return (~Q * (pt - x) * Q) + com;
+  }
 
   /// returns the world-space velocity of the point (which is in link coords)
-  inline triple Tdot(const triple &pt) {
+  inline triple Tdot(const triple &pt) const {
     return v + (omega ^ (Q * (pt - com) * ~Q));
   }
 

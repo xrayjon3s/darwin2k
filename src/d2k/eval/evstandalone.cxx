@@ -53,28 +53,6 @@ static std::unique_ptr<componentDB> compDB;
 
 int initializeEvalDB(void);
 
-int readMetrics(evaluator *ev, const char *pmFilename) {
-  paramParser parser;
-  if (!d2kParseFile(&parser, pmFilename)) {
-    logError("readMetrics");
-    logPrintf("  couldn't parse PM parameter file %s\n", pmFilename);
-    return 0;
-  }
-  parser.pushContext("populationManager");
-  ev->metricSpec.numMetrics = parser.numElements("metrics", "numMetrics");
-  for (int i = 0; i < ev->metricSpec.numMetrics; i++) {
-    parser.pushElement("metrics", i);
-    if (!ev->metricSpec.specs[i].readParams(&parser)) {
-      logError("readMetrics");
-      logPrintf("  error in metric %d of %s\n", i, pmFilename);
-      return 0;
-    }
-    parser.popContext();
-  }
-
-  return 1;
-}
-
 std::unique_ptr<d2kSimulator> readFiles(const char *pmFilename,
                                         const char *simFilename) {
   std::unique_ptr<d2kSimulator> sim =
@@ -98,7 +76,7 @@ std::unique_ptr<d2kSimulator> readFiles(const char *pmFilename,
     printf("pm filename: %s\n", pmFilename);
     if (IS_OF_TYPE(sim, evaluator, 1)) {
       evaluator *ev = (evaluator *)sim.get();
-      if (!readMetrics(ev, pmFilename)) {
+      if (!ev->readMetricSpecs(pmFilename)) {
         logError("readFiles");
         logPrintf("  failed to read metrics\n");
         return NULL;

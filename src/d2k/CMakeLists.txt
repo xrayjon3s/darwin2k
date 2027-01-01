@@ -17,4 +17,5 @@ target_link_libraries(d2k_all INTERFACE
 add_subdirectory(eval)
 add_subdirectory(apl)
 add_subdirectory(pm)
+add_subdirectory(agent)
 add_subdirectory(test)
