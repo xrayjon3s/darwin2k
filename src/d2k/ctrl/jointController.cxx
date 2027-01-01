@@ -194,8 +194,6 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
     case POSITION:
       if (t > lastTime) errorI += (p - jt->pos(jdim)) * dt;
       torque = (p - jt->pos(jdim)) * kp - vfilt * kv + errorI * ki;
-      if (fabs(p - jt->pos(jdim)) < thresh) status = CTRL_DONE;
-
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("sjc-%d:  p = jt->pos(%d) = %f   dt = %f\n", idx, jdim,
                   jt->pos(jdim), dt);
@@ -203,7 +201,9 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
                   errorI);
       }
 
-      else if (relT > timeout) {
+      if (fabs(p - jt->pos(jdim)) < thresh) {
+        status = CTRL_DONE;
+      } else if (relT > timeout) {
         if (verboseLevel >= SO_INFO) {
           logPrintf("sjc-%d: timed out (relT = %.1f, timeout = %.1f)\n", idx,
                     relT, timeout);

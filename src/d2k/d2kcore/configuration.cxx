@@ -703,9 +703,8 @@ int configuration::computeJacobian(matrix &Jc, serialChain *c, link *l,
 }
 
 void configuration::computeLimitGradient(vector &v) const {
-  int i;
-
-  for (i = 0; i < numBlocks(); i++) {
+  v = 0;
+  for (int i = 0; i < numBlocks(); i++) {
     const blockRec *b = getBlock(i);
     if (b->c)
       b->c->computeLimitGradient(v, b->startCol);
