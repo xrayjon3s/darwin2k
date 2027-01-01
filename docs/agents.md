@@ -48,6 +48,45 @@ simulations; JSON with the same structure works as well.
 
 `pmStandalone` searches for good robots automatically; see the README.
 
+## MCP server
+
+Agents that know the [Model Context Protocol](https://modelcontextprotocol.io)
+can use `python/darwin2k_mcp.py`, which needs only Python 3.8 and `d2k`. For
+Claude Code:
+
+```sh
+claude mcp add darwin2k -- /path/to/darwin2k/python/darwin2k_mcp.py \
+    --directory /path/to/darwin2k/src/d2k/test/demo
+```
+
+Other programs have a configuration file like this:
+
+```json
+{
+  "mcpServers": {
+    "darwin2k": {
+      "command": "/path/to/darwin2k/python/darwin2k_mcp.py",
+      "args": ["--directory", "/path/to/my/robots"]
+    }
+  }
+}
+```
+
+Names of files start at `--directory`, and `--time-limit` is the real time in
+seconds for one simulation (120 by default). The tools:
+
+| tool | purpose |
+| --- | --- |
+| `list_files` | which robots, simulations, and optimizations there are |
+| `list_modules`, `list_components` | what robots can be made of |
+| `read_robot` | a robot as an object, which the agent can change |
+| `check_robot` | is it valid? Its mass, size, and joints |
+| `simulate` | the motion of robots |
+| `evaluate` | the metrics of any number of robots, at the same time |
+
+They correspond to the commands below, but round numbers, and refuse results
+that would be too long for an agent. None of them changes a file.
+
 ## Commands
 
 On the command line, arguments come first, followed by options such as

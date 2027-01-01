@@ -87,6 +87,10 @@ class Darwin2K:
         self.directory = directory
         self.time_limit_s = time_limit_s
 
+    def _run(self, command, text):
+        return subprocess.run(command, input=text, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, encoding='utf-8')
+
     def request(self, command, **members):
         """Returns the whole answer, or raises Error. Members that are None are
         left out."""
@@ -94,12 +98,8 @@ class Darwin2K:
         if self.directory is not None:
             request['directory'] = os.path.abspath(self.directory)
         request.update((k, v) for k, v in members.items() if v is not None)
-        process = subprocess.run(
-            [self.program, 'serve'],
-            input=json.dumps(request, allow_nan=False) + '\n',
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            encoding='utf-8')
+        process = self._run([self.program, 'serve'],
+                            json.dumps(request, allow_nan=False) + '\n')
         try:
             answer = json.loads(process.stdout)
         except ValueError:
@@ -138,7 +138,8 @@ class Darwin2K:
 
         robot: the name of a file, or a dict with the same contents
         params: parameter file of a simulation, for its componentDB,
-            plugins, and settings that change robots; or a file with just a componentDB
+            plugins, and settings that change robots; or a file with just a
+            componentDB
         """
         return self.request('check', configuration=robot,
                             params=params, **options)['result']
