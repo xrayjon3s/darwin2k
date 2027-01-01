@@ -68,6 +68,10 @@ inline Mat4 identity(void) {
   return {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 }
 
+inline Mat4 translation(const Vec3 &t) {
+  return {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, t[0], t[1], t[2], 1};
+}
+
 inline Mat4 operator*(const Mat4 &a, const Mat4 &b) {
   Mat4 m;
   for (int col = 0; col < 4; col++) {

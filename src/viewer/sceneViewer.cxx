@@ -84,7 +84,36 @@ void SceneViewer::addSection(const std::string &title,
   sections_.push_back({title, std::move(draw)});
 }
 
+static Vec3 position(const Mat4 &pose) {
+  return {pose[12], pose[13], pose[14]};
+}
+
+void SceneViewer::setBase(PoseFunction pose) {
+  // the old base may not exist any more
+  if (follow_ && base_) camera_.moveBy(lastFollowOffset_);
+  base_ = std::move(pose);
+  lastFollowOffset_ = {};
+  if (base_) baseStart_ = followStart_ = position(base_());
+}
+
+void SceneViewer::follow(bool on) {
+  if (on == follow_) return;
+  if (!on) camera_.moveBy(followOffset());
+  follow_ = on;
+  if (on && base_) followStart_ = position(base_());
+}
+
+Vec3 SceneViewer::followOffset(void) const {
+  return follow_ && base_ ? position(base_()) - followStart_ : Vec3{};
+}
+
+Mat4 SceneViewer::worldToCameraFrame(void) const {
+  if (settings.relativeToBase && base_) return rigidInverse(base_());
+  return translation(-1 * followOffset());
+}
+
 void SceneViewer::resetView(void) {
+  followStart_ = baseStart_;  // the same view of the robot as at the start
   camera_.fov = settings.fov;
   camera_.nearClip = settings.nearClip;
   camera_.farClip = settings.farClip;
@@ -98,8 +127,7 @@ void SceneViewer::resetSize(void) {
 }
 
 Bounds SceneViewer::sceneBounds(void) const {
-  Mat4 toView =
-      settings.relativeToBase && base_ ? rigidInverse(base_()) : identity();
+  const Mat4 toView = worldToCameraFrame();
   Bounds all;
   for (const auto &entry : items_) {
     const Item &item = entry.second;
@@ -195,8 +223,8 @@ void SceneViewer::draw(void) {
 
 void SceneViewer::drawScene(int x, int y, int width, int height) {
   double aspect = static_cast<double>(width) / height;
-  Mat4 view = camera_.viewMatrix();
-  if (settings.relativeToBase && base_) view = view * rigidInverse(base_());
+  const Mat4 view = camera_.viewMatrix() * worldToCameraFrame();
+  lastFollowOffset_ = followOffset();
   Bounds all = sceneBounds();
   if (!all.empty()) camera_.setScene(all.center(), all.radius());
 
@@ -337,7 +365,12 @@ void SceneViewer::drawViewSection(void) {
   ImGui::SameLine();
   if (ImGui::Button("View all (F)")) viewAll();
   ImGui::Checkbox("World axes", &settings.drawWorldAxes);
-  if (base_) ImGui::Checkbox("Follow robot", &settings.relativeToBase);
+  if (base_ && settings.relativeToBase) {
+    ImGui::TextDisabled("The camera is attached to the robot");
+  } else if (base_) {
+    bool on = follow_;
+    if (ImGui::Checkbox("Follow robot", &on)) follow(on);
+  }
   ImGui::ColorEdit3("Background", settings.background.data(),
                     ImGuiColorEditFlags_NoInputs);
   ImGui::TextDisabled("Drag: left turns, middle or");

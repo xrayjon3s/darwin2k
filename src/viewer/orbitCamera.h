@@ -54,6 +54,9 @@ class OrbitCamera {
    */
   void pan(double right, double up);
 
+  /// moves the camera and its target
+  void moveBy(const Vec3 &offset) { target_ = target_ + offset; }
+
   /** Multiplies the distance to the target. What is at the distance of the
    * target and at the given position on the screen stays there; the position is
    * relative to the center, as a fraction of the image height to the right and
